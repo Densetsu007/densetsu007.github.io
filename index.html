@@ -1,0 +1,467 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Candidate Onboarding — Form 1</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --primary-hover: #1d4ed8;
+            --primary-light: #eff6ff;
+            --bg-body: #f1f5f9;
+            --bg-card: #ffffff;
+            --border: #cbd5e1;
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --danger: #dc2626;
+            --success-bg: #dcfce7;
+            --success-text: #166534;
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg-body); margin: 0; padding: 24px 16px; color: var(--text-main); }
+        .container { max-width: 920px; margin: 0 auto; background: var(--bg-card); border-radius: 12px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08); overflow: hidden; border: 1px solid #e2e8f0; }
+        .header-banner { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; padding: 24px 32px; }
+        .header-banner h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.3px; }
+        .header-banner p { margin: 6px 0 0; font-size: 13.5px; color: #dbeafe; }
+        form { padding: 28px 32px 34px; }
+        .section-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 22px; }
+        .section-title { margin: 0 0 16px; font-size: 14px; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.6px; border-bottom: 2px solid #dbeafe; padding-bottom: 8px; }
+        .sub-title { font-size: 13px; font-weight: 700; color: #334155; margin: 14px 0 10px; padding-top: 10px; border-top: 1px dashed #cbd5e1; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+        label span.req { color: var(--danger); }
+        input, select { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; background: #fff; color: var(--text-main); transition: border-color 0.15s, box-shadow 0.15s; }
+        input:focus, select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15); }
+        input[readonly], select[disabled] { background: #e2e8f0; color: #475569; cursor: not-allowed; }
+        .sync-box { display: inline-flex; align-items: center; gap: 8px; background: var(--primary-light); border: 1px solid #bfdbfe; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: #1e3a8a; cursor: pointer; }
+        .sync-box input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+        .hidden { display: none; }
+        button[type="submit"] { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: 700; letter-spacing: 0.4px; cursor: pointer; transition: background 0.15s; }
+        button[type="submit"]:hover { background: var(--primary-hover); }
+        button[type="submit"]:disabled { background: #93c5fd; cursor: not-allowed; }
+        .alert { padding: 14px 16px; border-radius: 8px; margin-top: 18px; font-size: 14px; font-weight: 600; display: none; }
+        .alert.success { background: var(--success-bg); color: var(--success-text); border: 1px solid #86efac; }
+        .alert.error { background: var(--error-bg); color: var(--error-text); border: 1px solid #fca5a5; }
+        @media (max-width: 640px) {
+            form { padding: 20px 16px; }
+            .grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header-banner">
+        <h1>Candidate Onboarding — Form 1</h1>
+        <p>Please enter accurate personal, address, qualification, KYC, and bank details as per official documents.</p>
+    </div>
+
+    <form id="form1">
+        <!-- SECTION 1: PERSONAL & FAMILY DETAILS -->
+        <div class="section-card">
+            <div class="section-title">1. Personal & Family Details</div>
+            <div class="grid">
+                <div>
+                    <label>FULL NAME (As per Aadhaar) <span class="req">*</span></label>
+                    <input type="text" name="FULL NAME" style="text-transform:uppercase" required>
+                </div>
+                <div>
+                    <label>GENDER <span class="req">*</span></label>
+                    <select name="GENDER" required>
+                        <option value="">Select Gender</option>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label>DATE OF BIRTH <span class="req">*</span></label>
+                    <input type="date" name="DATE OF BIRTH" required>
+                </div>
+                <div>
+                    <label>FATHERS NAME <span class="req">*</span></label>
+                    <input type="text" name="FATHERS NAME" style="text-transform:uppercase" required>
+                </div>
+                <div>
+                    <label>MOTHER'S NAME <span class="req">*</span></label>
+                    <input type="text" name="MOTHER'S NAME" style="text-transform:uppercase" required>
+                </div>
+                <div>
+                    <label>MARITAL STATUS <span class="req">*</span></label>
+                    <select name="MARITAL STATUS" id="maritalStatus" required>
+                        <option value="">Select Status</option>
+                        <option value="Single">Single</option>
+                        <option value="Married">Married</option>
+                        <option value="Divorced">Divorced</option>
+                        <option value="Widowed">Widowed</option>
+                    </select>
+                </div>
+                <div id="spouseField" class="hidden">
+                    <label>HUSBAND / WIFE NAME <span class="req">*</span></label>
+                    <input type="text" name="HUSBAND / WIFE NAME" id="spouseInput" style="text-transform:uppercase">
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: CONTACT & 4-PART GOVERNMENT ADDRESS DETAILS -->
+        <div class="section-card">
+            <div class="section-title">2. Contact & Address Details</div>
+            <div class="grid">
+                <div>
+                    <label>MOBILE NO (10 Digits) <span class="req">*</span></label>
+                    <input type="tel" name="MOBILE NO" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit mobile number" required>
+                </div>
+                <div>
+                    <label>EMERGENCY CONTACT (10 Digits) <span class="req">*</span></label>
+                    <input type="tel" name="EMERGENCY CONTACT" pattern="[0-9]{10}" maxlength="10" placeholder="10-digit emergency number" required>
+                </div>
+                <div>
+                    <label>Email address <span class="req">*</span></label>
+                    <input type="email" name="Email address" placeholder="name@example.com" required>
+                </div>
+                <div>
+                    <label>DISTANCE FROM HOME (in KM) <span class="req">*</span></label>
+                    <input type="number" step="0.1" min="0" name="DISTANCE FROM HOME" placeholder="e.g. 12.5" required>
+                </div>
+            </div>
+
+            <div class="sub-title">Current Residential Address</div>
+            <div class="grid">
+                <div>
+                    <label>House / Flat / Building & Street <span class="req">*</span></label>
+                    <input type="text" name="CURRENT HOUSE / STREET" id="currLine1" placeholder="Flat No, Building, Street" required>
+                </div>
+                <div>
+                    <label>Area / Locality / Landmark <span class="req">*</span></label>
+                    <input type="text" name="CURRENT AREA / LOCALITY" id="currLine2" placeholder="Sector, Area, Landmark" required>
+                </div>
+                <div>
+                    <label>City / District <span class="req">*</span></label>
+                    <input type="text" name="CURRENT CITY" id="currCity" placeholder="e.g. Navi Mumbai" required>
+                </div>
+                <div>
+                    <label>State / Union Territory <span class="req">*</span></label>
+                    <select name="CURRENT STATE" id="currState" class="state-select" required></select>
+                </div>
+                <div>
+                    <label>CURRENT ADD PIN CODE <span class="req">*</span></label>
+                    <input type="text" name="CURRENT ADD PIN CODE" id="currPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
+                </div>
+            </div>
+
+            <div class="sub-title">Permanent Address</div>
+            <label class="sync-box">
+                <input type="checkbox" id="sameAddress">
+                <span>Same as Current Address & PIN Code</span>
+            </label>
+            <div class="grid">
+                <div>
+                    <label>House / Flat / Building & Street <span class="req">*</span></label>
+                    <input type="text" name="PERMANENT HOUSE / STREET" id="permLine1" placeholder="Flat No, Building, Street" required>
+                </div>
+                <div>
+                    <label>Area / Locality / Landmark <span class="req">*</span></label>
+                    <input type="text" name="PERMANENT AREA / LOCALITY" id="permLine2" placeholder="Sector, Area, Landmark" required>
+                </div>
+                <div>
+                    <label>City / District <span class="req">*</span></label>
+                    <input type="text" name="PERMANENT CITY" id="permCity" placeholder="e.g. Navi Mumbai" required>
+                </div>
+                <div>
+                    <label>State / Union Territory <span class="req">*</span></label>
+                    <select name="PERMANENT STATE" id="permState" class="state-select" required></select>
+                </div>
+                <div>
+                    <label>PERMANENT ADD PIN CODE <span class="req">*</span></label>
+                    <input type="text" name="PERMANENT ADD PIN CODE" id="permPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: JOB, QUALIFICATION & KYC DETAILS -->
+        <div class="section-card">
+            <div class="section-title">3. Job, Qualification & KYC Details</div>
+            <div class="grid">
+                <div>
+                    <label>DATE OF JOINING <span class="req">*</span></label>
+                    <input type="date" name="DATE OF JOINING" required>
+                </div>
+                <div>
+                    <label>DESIGNATION <span class="req">*</span></label>
+                    <input type="text" name="DESIGNATION" required>
+                </div>
+                <div>
+                    <label>HIGHEST QUALIFICATION <span class="req">*</span></label>
+                    <select name="HIGHEST QUALIFICATION" required>
+                        <option value="">Select Qualification</option>
+                        <option value="Below 10th (Under Matric)">Below 10th (Under Matric)</option>
+                        <option value="10th Pass (SSC / Matriculation)">10th Pass (SSC / Matriculation)</option>
+                        <option value="12th Pass (HSC / Intermediate)">12th Pass (HSC / Intermediate)</option>
+                        <option value="ITI / Vocational Trade Certificate">ITI / Vocational Trade Certificate</option>
+                        <option value="Polytechnic / Diploma">Polytechnic / Diploma</option>
+                        <option value="Undergraduate (B.A / B.Com / B.Sc / BBA / BCA / B.Tech / B.E)">Undergraduate (B.A / B.Com / B.Sc / BBA / BCA / B.Tech / B.E)</option>
+                        <option value="Postgraduate (M.A / M.Com / M.Sc / MBA / MCA / M.Tech)">Postgraduate (M.A / M.Com / M.Sc / MBA / MCA / M.Tech)</option>
+                        <option value="Professional Degree (CA / CS / CMA / LLB / MBBS)">Professional Degree (CA / CS / CMA / LLB / MBBS)</option>
+                        <option value="Doctorate (Ph.D.)">Doctorate (Ph.D.)</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label>TOTAL EXPERIENCE <span class="req">*</span></label>
+                    <select name="TOTAL EXPERIENCE" id="totalExperience" required>
+                        <option value="Fresher">Fresher</option>
+                        <option value="Less than 1 Year">Less than 1 Year</option>
+                        <option value="1 - 2 Years">1 - 2 Years</option>
+                        <option value="2 - 5 Years">2 - 5 Years</option>
+                        <option value="5+ Years">5+ Years</option>
+                    </select>
+                </div>
+                <div id="expDomainField" class="hidden">
+                    <label>EXPERIENCE PROCESS / DOMAIN <span class="req">*</span></label>
+                    <select name="EXPERIENCE DOMAIN" id="expDomainInput">
+                        <option value="">Select BPO Process</option>
+                        <option value="Sales">Sales</option>
+                        <option value="Collection">Collection</option>
+                        <option value="Inbound">Inbound</option>
+                        <option value="Outbound">Outbound</option>
+                        <option value="Customer Support / Back Office">Customer Support / Back Office</option>
+                        <option value="Other BPO">Other BPO</option>
+                    </select>
+                </div>
+                <div>
+                    <label>AADHAAR NO (12 Digits) <span class="req">*</span></label>
+                    <input type="text" id="aadhaarDisplay" maxlength="14" placeholder="XXXX XXXX XXXX" required>
+                </div>
+                <div>
+                    <label>PAN NO <span class="req">*</span></label>
+                    <input type="text" name="PAN NO" pattern="[A-Za-z]{5}[0-9]{4}[A-Za-z]{1}" maxlength="10" style="text-transform:uppercase" placeholder="ABCDE1234F" required>
+                </div>
+                <div>
+                    <label>DRA PASS <span class="req">*</span></label>
+                    <select name="DRA PASS" id="draPass" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                        <option value="Appeared">Appeared</option>
+                    </select>
+                </div>
+                <div id="draNumberField" class="hidden">
+                    <label>DRA NUMBER OR DRA SEAT NUMBER <span class="req">*</span></label>
+                    <input type="text" name="DRA NUMBER / DRA SEAT NUMBER" id="draNumberInput" style="text-transform:uppercase" placeholder="Enter DRA or Seat Number">
+                </div>
+                <div>
+                    <label>PCC <span class="req">*</span></label>
+                    <select name="PCC" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                        <option value="In Process">In Process</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 4: BANK ACCOUNT DETAILS -->
+        <div class="section-card">
+            <div class="section-title">4. Bank Account Details</div>
+            <div class="grid">
+                <div>
+                    <label>BANK NAME <span class="req">*</span></label>
+                    <input type="text" name="BANK NAME" style="text-transform:uppercase" placeholder="e.g. STATE BANK OF INDIA" required>
+                </div>
+                <div>
+                    <label>ACCOUNT HOLDER NAME <span class="req">*</span></label>
+                    <input type="text" name="ACCOUNT HOLDER NAME" style="text-transform:uppercase" placeholder="Name as per Bank Passbook" required>
+                </div>
+                <div>
+                    <label>ACCOUNT NUMBER <span class="req">*</span></label>
+                    <input type="text" name="ACCOUNT NUMBER" pattern="[0-9]{9,18}" maxlength="18" placeholder="Enter Bank Account Number" required>
+                </div>
+                <div>
+                    <label>IFSC CODE <span class="req">*</span></label>
+                    <input type="text" name="IFSC CODE" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxlength="11" style="text-transform:uppercase" placeholder="e.g. SBIN0001234" required>
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" id="submitBtn">Submit</button>
+        <div id="statusAlert" class="alert"></div>
+    </form>
+</div>
+
+<script src="config.js"></script>
+<script>
+    const API_BASE_URL = (window.API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+    const indianStates = [
+        "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+        "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+        "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+        "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+        "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+        "Andaman and Nicobar Islands", "Chandigarh",
+        "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Jammu and Kashmir",
+        "Ladakh", "Lakshadweep", "Puducherry"
+    ];
+    document.querySelectorAll('.state-select').forEach(sel => {
+        sel.innerHTML = '<option value="">Select State / UT</option>' +
+            indianStates.map(st => `<option value="${st}">${st}</option>`).join('');
+    });
+
+    // Aadhaar auto-formatting (XXXX XXXX XXXX)
+    const aadhaarInput = document.getElementById('aadhaarDisplay');
+    aadhaarInput.addEventListener('input', (e) => {
+        const digits = e.target.value.replace(/\D/g, '').slice(0, 12);
+        e.target.value = digits.replace(/(\d{4})(?=\d)/g, '$1 ');
+    });
+
+    // Conditional Spouse Name field
+    const maritalSelect = document.getElementById('maritalStatus');
+    const spouseField = document.getElementById('spouseField');
+    const spouseInput = document.getElementById('spouseInput');
+    maritalSelect.addEventListener('change', () => {
+        const isMarried = maritalSelect.value === 'Married';
+        spouseField.classList.toggle('hidden', !isMarried);
+        spouseInput.required = isMarried;
+        if (!isMarried) spouseInput.value = '';
+    });
+
+    // Conditional BPO Experience Domain field
+    const expSelect = document.getElementById('totalExperience');
+    const expDomainField = document.getElementById('expDomainField');
+    const expDomainInput = document.getElementById('expDomainInput');
+    expSelect.addEventListener('change', () => {
+        const hasExp = expSelect.value !== 'Fresher';
+        expDomainField.classList.toggle('hidden', !hasExp);
+        expDomainInput.required = hasExp;
+        if (!hasExp) expDomainInput.value = '';
+    });
+
+    // Conditional DRA Number / Seat Number field
+    const draSelect = document.getElementById('draPass');
+    const draNumberField = document.getElementById('draNumberField');
+    const draNumberInput = document.getElementById('draNumberInput');
+    draSelect.addEventListener('change', () => {
+        const needsDraNum = draSelect.value === 'Yes' || draSelect.value === 'Appeared';
+        draNumberField.classList.toggle('hidden', !needsDraNum);
+        draNumberInput.required = needsDraNum;
+        if (!needsDraNum) draNumberInput.value = '';
+    });
+
+    // Sync 4-part Current Address + PIN to Permanent Address
+    const sameAddr = document.getElementById('sameAddress');
+    const addrPairs = [
+        ['currLine1', 'permLine1'],
+        ['currLine2', 'permLine2'],
+        ['currCity', 'permCity'],
+        ['currState', 'permState'],
+        ['currPin', 'permPin']
+    ];
+
+    function syncAddress() {
+        const checked = sameAddr.checked;
+        addrPairs.forEach(([cId, pId]) => {
+            const cEl = document.getElementById(cId);
+            const pEl = document.getElementById(pId);
+            if (checked) {
+                pEl.value = cEl.value;
+                if (pEl.tagName === 'SELECT') pEl.disabled = true;
+                else pEl.readOnly = true;
+            } else {
+                if (pEl.tagName === 'SELECT') pEl.disabled = false;
+                else pEl.readOnly = false;
+            }
+        });
+    }
+    sameAddr.addEventListener('change', syncAddress);
+    addrPairs.forEach(([cId, pId]) => {
+        const cEl = document.getElementById(cId);
+        const eventType = cEl.tagName === 'SELECT' ? 'change' : 'input';
+        cEl.addEventListener(eventType, () => {
+            if (sameAddr.checked) document.getElementById(pId).value = cEl.value;
+        });
+    });
+
+    // Submit Form 1
+    const form = document.getElementById('form1');
+    const alertBox = document.getElementById('statusAlert');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        alertBox.style.display = 'none';
+
+        const cleanAadhaar = aadhaarInput.value.replace(/\D/g, '');
+        if (cleanAadhaar.length !== 12) {
+            alertBox.style.display = 'block';
+            alertBox.className = 'alert error';
+            alertBox.textContent = 'Please enter a valid 12-digit Aadhaar Number.';
+            aadhaarInput.focus();
+            return;
+        }
+
+        const permStateEl = document.getElementById('permState');
+        const wasDisabled = permStateEl.disabled;
+        permStateEl.disabled = false;
+
+        const formData = new FormData(form);
+        if (wasDisabled) permStateEl.disabled = true;
+
+        const data = Object.fromEntries(formData.entries());
+        data['AADHAAR NO'] = cleanAadhaar;
+        if (data['FULL NAME']) data['FULL NAME'] = data['FULL NAME'].toUpperCase();
+        if (data['FATHERS NAME']) data['FATHERS NAME'] = data['FATHERS NAME'].toUpperCase();
+        if (data["MOTHER'S NAME"]) data["MOTHER'S NAME"] = data["MOTHER'S NAME"].toUpperCase();
+        if (data['PAN NO']) data['PAN NO'] = data['PAN NO'].toUpperCase();
+        if (data['BANK NAME']) data['BANK NAME'] = data['BANK NAME'].toUpperCase();
+        if (data['ACCOUNT HOLDER NAME']) data['ACCOUNT HOLDER NAME'] = data['ACCOUNT HOLDER NAME'].toUpperCase();
+        if (data['IFSC CODE']) data['IFSC CODE'] = data['IFSC CODE'].toUpperCase();
+        data['HUSBAND / WIFE NAME'] = data['HUSBAND / WIFE NAME'] ? data['HUSBAND / WIFE NAME'].toUpperCase() : 'N/A';
+        data['EXPERIENCE DOMAIN'] = data['EXPERIENCE DOMAIN'] || 'N/A';
+        data['DRA NUMBER / DRA SEAT NUMBER'] = data['DRA NUMBER / DRA SEAT NUMBER'] ? data['DRA NUMBER / DRA SEAT NUMBER'].toUpperCase() : 'N/A';
+
+        data['CURRENT ADDRESS'] = `${data['CURRENT HOUSE / STREET']}, ${data['CURRENT AREA / LOCALITY']}, ${data['CURRENT CITY']}, ${data['CURRENT STATE']} - ${data['CURRENT ADD PIN CODE']}`;
+        data['PERMANENT ADDRESS'] = `${data['PERMANENT HOUSE / STREET']}, ${data['PERMANENT AREA / LOCALITY']}, ${data['PERMANENT CITY']}, ${data['PERMANENT STATE']} - ${data['PERMANENT ADD PIN CODE']}`;
+
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Saving...';
+
+        try {
+            const response = await fetch(`${API_BASE_URL}/api/form1`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const result = await response.json();
+
+            alertBox.style.display = 'block';
+            if (response.ok && result.success) {
+                alertBox.className = 'alert success';
+                const nextUrl = `form2.html?mobile=${encodeURIComponent(data['MOBILE NO'])}`;
+                alertBox.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+                        <span>Success! ${result.message} (ID: ${result.candidateId})</span>
+                        <a href="${nextUrl}" style="background:#166534;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-size:14px;font-weight:700;">Proceed to Form 2 (Upload Documents) →</a>
+                    </div>
+                `;
+                form.reset();
+                syncAddress();
+                spouseField.classList.add('hidden');
+                expDomainField.classList.add('hidden');
+                draNumberField.classList.add('hidden');
+            } else {
+                alertBox.className = 'alert error';
+                alertBox.textContent = result.message || 'Submission failed.';
+            }
+        } catch (err) {
+            alertBox.style.display = 'block';
+            alertBox.className = 'alert error';
+            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit';
+        }
+    });
+</script>
+</body>
+</html>
+
