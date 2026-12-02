@@ -189,9 +189,20 @@
                     <input type="date" name="DATE OF JOINING" required>
                 </div>
                 <div>
-                    <label>DESIGNATION <span class="req">*</span></label>
-                    <input type="text" name="DESIGNATION" required>
-                </div>
+    <label for="designationSelect">DESIGNATION <span style="color:#dc2626;">*</span></label>
+    <select id="designationSelect" required>
+        <option value="">-- Select Designation --</option>
+        <option value="Associate (TC)">Associate (TC)</option>
+        <option value="Account Officer (Field)">Account Officer (Field)</option>
+        <option value="Other">Other</option>
+    </select>
+    <input type="text" id="designationOtherInput" placeholder="Please specify your Designation" style="display:none; margin-top:8px;">
+    <input type="hidden" name="DESIGNATION" id="designationFinal">
+</div>
+<div>
+    <label for="departmentInput">DEPARTMENT <span style="color:#dc2626;">*</span> <small id="deptLockHint" style="font-weight:600; color:#64748b; text-transform:none;"></small></label>
+    <input type="text" name="DEPARTMENT" id="departmentInput" placeholder="Auto-selected based on Designation" readonly required style="background:#e2e8f0; color:#334155; cursor:not-allowed;">
+</div>
                 <div>
                     <label>HIGHEST QUALIFICATION <span class="req">*</span></label>
                     <select name="HIGHEST QUALIFICATION" required>
@@ -517,6 +528,74 @@
     }
 })();
 </script>
+<script id="designation-dept-script">
+(function () {
+    const desigSelect = document.getElementById('designationSelect');
+    const desigOther = document.getElementById('designationOtherInput');
+    const desigFinal = document.getElementById('designationFinal');
+    const deptInput = document.getElementById('departmentInput');
+    const deptHint = document.getElementById('deptLockHint');
+
+    if (!desigSelect || !deptInput || !desigFinal) return;
+
+    function syncDesignationAndDepartment() {
+        const val = desigSelect.value;
+
+        if (val === 'Other') {
+            desigOther.style.display = 'block';
+            desigOther.required = true;
+            desigFinal.value = desigOther.value.trim();
+
+            deptInput.readOnly = false;
+            if (deptInput.value === 'Remote Connect' || deptInput.value === 'Smart Collect') {
+                deptInput.value = '';
+            }
+            deptInput.placeholder = 'Enter Department';
+            deptInput.style.background = '#ffffff';
+            deptInput.style.color = '#0f172a';
+            deptInput.style.cursor = 'text';
+            if (deptHint) deptHint.textContent = '(Editable)';
+        } else {
+            desigOther.style.display = 'none';
+            desigOther.required = false;
+            desigOther.value = '';
+            desigFinal.value = val;
+
+            deptInput.readOnly = true;
+            deptInput.style.background = '#e2e8f0';
+            deptInput.style.color = '#334155';
+            deptInput.style.cursor = 'not-allowed';
+
+            if (val === 'Associate (TC)') {
+                deptInput.value = 'Remote Connect';
+                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
+            } else if (val === 'Account Officer (Field)') {
+                deptInput.value = 'Smart Collect';
+                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
+            } else {
+                deptInput.value = '';
+                deptInput.placeholder = 'Auto-selected based on Designation';
+                if (deptHint) deptHint.textContent = '';
+            }
+        }
+    }
+
+    desigSelect.addEventListener('change', syncDesignationAndDepartment);
+    desigOther.addEventListener('input', () => {
+        if (desigSelect.value === 'Other') {
+            desigFinal.value = desigOther.value.trim();
+        }
+    });
+
+    const parentForm = desigSelect.closest('form');
+    if (parentForm) {
+        parentForm.addEventListener('reset', () => setTimeout(syncDesignationAndDepartment, 0));
+    }
+
+    syncDesignationAndDepartment();
+})();
+</script>
 </body>
 </html>
+
 
