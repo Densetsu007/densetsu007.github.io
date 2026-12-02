@@ -289,7 +289,7 @@
     </form>
 </div>
 
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
     const API_BASE_URL = (window.API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const indianStates = [
@@ -461,6 +461,61 @@
             submitBtn.textContent = 'Submit';
         }
     });
+</script>
+<script id="dup-form2-handler">
+(function () {
+    const origFetch = window.fetch;
+    window.fetch = async function (...args) {
+        const response = await origFetch.apply(this, args);
+        try {
+            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
+            if (url.includes('/api/form1') && response.status === 409) {
+                const clone = response.clone();
+                const data = await clone.json();
+                if (data && data.duplicate) {
+                    showDuplicateForm2Prompt(data);
+                }
+            }
+        } catch (e) {}
+        return response;
+    };
+
+    function showDuplicateForm2Prompt(data) {
+        let box = document.getElementById('duplicateForm2Box');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'duplicateForm2Box';
+            box.style.cssText = 'margin:18px 0;padding:18px 20px;background:#eff6ff;border:2px solid #2563eb;border-radius:10px;color:#0f172a;font-family:inherit;box-shadow:0 6px 18px rgba(37,99,235,0.12);';
+            const form = document.querySelector('form');
+            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+            if (submitBtn && submitBtn.parentNode) {
+                submitBtn.parentNode.insertBefore(box, submitBtn.nextSibling);
+            } else if (form) {
+                form.appendChild(box);
+            } else {
+                document.body.appendChild(box);
+            }
+        }
+
+        const isGhPages = window.location.hostname.includes('github.io');
+        const baseForm2 = isGhPages ? 'form2.html' : '/form2.html';
+        const targetUrl = data.mobile ? `${baseForm2}?mobile=${encodeURIComponent(data.mobile)}` : baseForm2;
+
+        box.innerHTML = `
+            <div style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">
+                Already Registered in Form 1 — ${data.fullName || 'Candidate'}
+            </div>
+            <div style="font-size:13.5px;color:#334155;line-height:1.5;margin-bottom:14px;">
+                Your basic details are already saved (Registered Mobile: <b>${data.mobile || 'N/A'}</b> • Documents Status: <b>${data.documentsStatus || 'Pending'}</b>).<br>
+                Click below to proceed directly to <b>Form 2</b> to upload or complete your documents.
+            </div>
+            <a href="${targetUrl}" style="display:inline-block;padding:11px 20px;background:#107c41;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:14px;">
+                Proceed to Form 2 (Upload Documents) →
+            </a>
+        `;
+        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+})();
 </script>
 </body>
 </html>

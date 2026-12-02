@@ -133,7 +133,7 @@
 
                         <div class="doc-item">
                             <label>7. Updated Resume / CV <span class="req">*</span></label>
-                            <input type="file" name="resumeCv" accept=".pdf,.doc,.docx" required>
+                            <input type="file" name="resumeCv" required>
                             <div class="doc-hint">PDF, DOC, or DOCX format (Mandatory)</div>
                         </div>
 
@@ -171,7 +171,7 @@
     </div>
 </div>
 
-<script src="config.js"></script>
+<script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
     const API_BASE_URL = (window.API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
     let currentCandidateId = '';
