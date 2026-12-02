@@ -1,0 +1,323 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form 3 — Pending &amp; Replacement Document Upload</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { margin: 0; background: #f1f5f9; color: #0f172a; padding: 24px 14px; }
+        .container {
+            max-width: 780px; margin: 0 auto; background: #ffffff;
+            border-radius: 14px; padding: 28px 26px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            border: 1px solid #e2e8f0;
+        }
+        .top-nav {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid #e2e8f0;
+        }
+        .back-link {
+            text-decoration: none; color: #2563eb; font-size: 13.5px; font-weight: 700;
+        }
+        .back-link:hover { text-decoration: underline; }
+        .multi-badge {
+            background: #fef3c7; color: #92400e; border: 1px solid #fde68a;
+            padding: 4px 11px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+        }
+        h1 { margin: 0 0 6px; font-size: 22px; color: #0f172a; }
+        .subtitle { margin: 0 0 22px; font-size: 14px; color: #475569; line-height: 1.5; }
+
+        .lookup-box {
+            background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;
+            padding: 18px; margin-bottom: 20px;
+        }
+        .lookup-row { display: flex; gap: 10px; margin-top: 8px; }
+        .lookup-row input {
+            flex: 1; padding: 11px 13px; border: 1px solid #cbd5e1;
+            border-radius: 8px; font-size: 15px;
+        }
+        .lookup-row input:focus { outline: none; border-color: #d97706; box-shadow: 0 0 0 3px rgba(217,119,6,0.15); }
+        .btn-lookup {
+            padding: 0 20px; background: #0f172a; color: #fff; border: none;
+            border-radius: 8px; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .btn-lookup:hover { background: #1e293b; }
+        .btn-lookup:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        .cand-banner {
+            display: none; background: #eff6ff; border: 1.5px solid #93c5fd;
+            border-radius: 10px; padding: 16px 18px; margin-bottom: 22px;
+        }
+        .cand-banner h3 { margin: 0 0 6px; font-size: 16.5px; color: #1e3a8a; }
+        .cand-meta { font-size: 13px; color: #334155; line-height: 1.55; }
+        .existing-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .doc-pill {
+            background: #dcfce7; color: #166534; border: 1px solid #86efac;
+            padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+        }
+
+        .slots-section { display: none; }
+        .slot-card {
+            border: 1px solid #cbd5e1; border-radius: 10px; padding: 15px 16px;
+            background: #f8fafc; margin-bottom: 14px;
+        }
+        .slot-header {
+            font-size: 13px; font-weight: 800; color: #d97706;
+            text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px;
+        }
+        .slot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .slot-grid label { display: block; font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 5px; }
+        .slot-grid select, .slot-grid input[type="file"] {
+            width: 100%; padding: 9px 10px; border: 1px solid #cbd5e1;
+            border-radius: 7px; background: #fff; font-size: 13.5px;
+        }
+
+        .btn-submit {
+            width: 100%; padding: 13px; background: #d97706; color: #fff;
+            border: none; border-radius: 9px; font-size: 15px; font-weight: 700;
+            cursor: pointer; margin-top: 8px;
+        }
+        .btn-submit:hover { background: #b45309; }
+        .btn-submit:disabled { background: #fcd34d; cursor: not-allowed; }
+
+        .msg-box {
+            display: none; margin-top: 16px; padding: 14px 16px;
+            border-radius: 8px; font-size: 14px; font-weight: 600; line-height: 1.5;
+        }
+        .msg-err { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .msg-ok { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+
+        @media (max-width: 680px) {
+            .slot-grid { grid-template-columns: 1fr; }
+            .lookup-row { flex-direction: column; }
+            .btn-lookup { height: 42px; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="top-nav">
+        <a href="index.html" class="back-link">← Back to Onboarding Home</a>
+        <span class="multi-badge">Multiple Submissions Allowed</span>
+    </div>
+
+    <h1>Form 3: Pending &amp; Replacement Documents</h1>
+    <p class="subtitle">Upload up to <b>5 pending documents</b> or replace any incorrect file previously uploaded. New files save directly into your candidate folder and automatically replace old files.</p>
+
+    <div class="lookup-box">
+        <label for="mobileInput" style="font-size:13px;font-weight:700;color:#1e293b;">Enter Registered 10-Digit Mobile Number <span style="color:#dc2626;">*</span></label>
+        <div class="lookup-row">
+            <input type="tel" id="mobileInput" maxlength="10" placeholder="e.g. 9876543210">
+            <button type="button" class="btn-lookup" id="lookupBtn" onclick="lookupCandidate()">Find My Record</button>
+        </div>
+    </div>
+
+    <div id="candBanner" class="cand-banner">
+        <h3 id="candNameTitle">Candidate Name</h3>
+        <div class="cand-meta" id="candMetaInfo"></div>
+        <div class="existing-pills" id="existingDocsPills"></div>
+    </div>
+
+    <form id="form3Upload" class="slots-section">
+        <div id="slotsContainer"></div>
+        <button type="submit" class="btn-submit" id="uploadBtn">Upload &amp; Replace Selected Documents</button>
+    </form>
+
+    <div id="statusBox" class="msg-box"></div>
+</div>
+
+<script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
+<script>
+    const API_BASE_URL = (window.API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+
+    const DOC_OPTIONS = [
+        { key: 'passportPhoto', label: 'Passport Size Photo' },
+        { key: 'aadhaarFront', label: 'Aadhaar Card (Front)' },
+        { key: 'aadhaarBack', label: 'Aadhaar Card (Back)' },
+        { key: 'panCard', label: 'PAN Card' },
+        { key: 'qualificationMarksheet', label: 'Highest Qualification Marksheet' },
+        { key: 'bankProof', label: 'Bank Passbook / Cancelled Cheque' },
+        { key: 'resumeCv', label: 'Updated Resume / CV' },
+        { key: 'experienceProof', label: 'Experience / Relieving Letter' },
+        { key: 'bankStatement3Months', label: 'Last 3 Months Bank Statement' },
+        { key: 'draProof', label: 'DRA Certificate / Admit Card' },
+        { key: 'pccProof', label: 'PCC Certificate / Receipt' }
+    ];
+
+    let activeCandidate = null;
+
+    function buildSlots() {
+        const container = document.getElementById('slotsContainer');
+        const optionsHtml = DOC_OPTIONS.map(o => `<option value="${o.key}">${o.label}</option>`).join('');
+
+        let html = '';
+        for (let i = 1; i <= 5; i++) {
+            html += `
+                <div class="slot-card">
+                    <div class="slot-header">Document ${i} ${i === 1 ? '(At least 1 required)' : '(Optional)'}</div>
+                    <div class="slot-grid">
+                        <div>
+                            <label for="docType_${i}">Select Document Type</label>
+                            <select id="docType_${i}" data-slot="${i}">
+                                <option value="">-- Select Document --</option>
+                                ${optionsHtml}
+                            </select>
+                        </div>
+                        <div>
+                            <label for="docFile_${i}">Choose File (Max 10 MB)</label>
+                            <input type="file" id="docFile_${i}" data-slot="${i}">
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        container.innerHTML = html;
+    }
+
+    function showStatus(msg, isError = false) {
+        const box = document.getElementById('statusBox');
+        box.textContent = msg;
+        box.className = isError ? 'msg-box msg-err' : 'msg-box msg-ok';
+        box.style.display = 'block';
+    }
+
+    function renderCandidateBanner(cand) {
+        activeCandidate = cand;
+        document.getElementById('candNameTitle').textContent = `${cand.fullName} (${cand.id})`;
+        document.getElementById('candMetaInfo').innerHTML = `
+            Designation: <b>${cand.designation || 'N/A'}</b> • Department: <b>${cand.department || 'N/A'}</b> • Current Status: <b>${cand.documentsStatus || 'Pending'}</b>
+        `;
+
+        const pillsEl = document.getElementById('existingDocsPills');
+        const docs = cand.uploadedDocs || {};
+        const keys = Object.keys(docs);
+        if (keys.length === 0) {
+            pillsEl.innerHTML = '<span style="font-size:12px;color:#64748b;">No documents uploaded yet.</span>';
+        } else {
+            pillsEl.innerHTML = keys.map(k => `<span class="doc-pill">✓ ${docs[k].label} (${docs[k].filename})</span>`).join('');
+        }
+
+        document.getElementById('candBanner').style.display = 'block';
+        document.getElementById('form3Upload').style.display = 'block';
+    }
+
+    async function lookupCandidate() {
+        const mobile = document.getElementById('mobileInput').value.trim();
+        const btn = document.getElementById('lookupBtn');
+        document.getElementById('statusBox').style.display = 'none';
+
+        if (!/^[0-9]{10}$/.test(mobile)) {
+            showStatus('Please enter a valid 10-digit registered Mobile Number.', true);
+            return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Searching...';
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/form2/lookup`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ mobile, mode: 'form3' })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                renderCandidateBanner(data.candidate);
+            } else {
+                document.getElementById('candBanner').style.display = 'none';
+                document.getElementById('form3Upload').style.display = 'none';
+                showStatus(data.message || 'Record not found.', true);
+            }
+        } catch (err) {
+            showStatus('Unable to connect to server. Ensure the local server and tunnel are running.', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Find My Record';
+        }
+    }
+
+    document.getElementById('form3Upload').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!activeCandidate) {
+            showStatus('Please look up your registered mobile number first.', true);
+            return;
+        }
+
+        const formData = new FormData();
+        const chosenTypes = new Set();
+        let fileCount = 0;
+
+        for (let i = 1; i <= 5; i++) {
+            const typeVal = document.getElementById(`docType_${i}`).value;
+            const fileInput = document.getElementById(`docFile_${i}`);
+            const file = fileInput.files && fileInput.files[0];
+
+            if (typeVal && !file) {
+                showStatus(`Please choose a file for Document ${i} or clear its dropdown.`, true);
+                return;
+            }
+            if (!typeVal && file) {
+                showStatus(`Please select the Document Type for Document ${i}.`, true);
+                return;
+            }
+            if (typeVal && file) {
+                if (chosenTypes.has(typeVal)) {
+                    showStatus(`Duplicate selection: You selected the same document type twice. Please pick distinct document types across the 5 slots.`, true);
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    showStatus(`File "${file.name}" exceeds the 10 MB limit.`, true);
+                    return;
+                }
+                chosenTypes.add(typeVal);
+                formData.append(typeVal, file);
+                fileCount++;
+            }
+        }
+
+        if (fileCount === 0) {
+            showStatus('Please select at least 1 document type and file to upload.', true);
+            return;
+        }
+
+        const btn = document.getElementById('uploadBtn');
+        btn.disabled = true;
+        btn.textContent = 'Uploading & Syncing...';
+        document.getElementById('statusBox').style.display = 'none';
+
+        try {
+            const res = await fetch(`${API_BASE_URL}/api/form3/upload/${encodeURIComponent(activeCandidate.id)}`, {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                activeCandidate.documentsStatus = data.documentsStatus;
+                activeCandidate.uploadedDocs = data.uploadedDocs;
+                renderCandidateBanner(activeCandidate);
+                document.getElementById('form3Upload').reset();
+                showStatus(`${data.message} Updated Status: ${data.documentsStatus}. You can upload more documents anytime if needed.`);
+            } else {
+                showStatus(data.message || 'Upload failed.', true);
+            }
+        } catch (err) {
+            showStatus('Connection error while uploading documents.', true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Upload & Replace Selected Documents';
+        }
+    });
+
+    buildSlots();
+
+    // Auto-fill mobile if ?mobile= is passed in URL
+    const params = new URLSearchParams(window.location.search);
+    const preMobile = params.get('mobile');
+    if (preMobile && /^[0-9]{10}$/.test(preMobile)) {
+        document.getElementById('mobileInput').value = preMobile;
+        lookupCandidate();
+    }
+</script>
+</body>
+</html>
