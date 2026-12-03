@@ -134,6 +134,12 @@
     <input type="text" name="CURRENT FULL ADDRESS" id="currFullAddress" placeholder="House / Flat / Building No., Street, Area / Locality, Landmark" required>
 </div>
                 <div>
+    <label for="currStateSelect">CURRENT STATE <span style="color:#dc2626;">*</span></label>
+    <select name="CURRENT STATE" id="currStateSelect" required>
+        <option value="">-- Select Current State --</option>
+    </select>
+</div>
+<div>
     <label for="currCitySelect">CURRENT CITY <span style="color:#dc2626;">*</span></label>
     <select id="currCitySelect" required>
         <option value="">-- Select State First --</option>
@@ -141,13 +147,7 @@
     <input type="text" id="currCityOther" placeholder="Enter your City / Town" style="display:none; margin-top:8px;">
     <input type="hidden" name="CURRENT CITY" id="currCityFinal">
 </div>
-                <div>
-    <label for="currStateSelect">CURRENT STATE <span style="color:#dc2626;">*</span></label>
-    <select name="CURRENT STATE" id="currStateSelect" required>
-        <option value="">-- Select Current State --</option>
-    </select>
-</div>
-                <div>
+<div>
                     <label>CURRENT ADD PIN CODE <span class="req">*</span></label>
                     <input type="text" name="CURRENT ADD PIN CODE" id="currPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
                 </div>
@@ -164,6 +164,12 @@
     <input type="text" name="PERMANENT FULL ADDRESS" id="permFullAddress" placeholder="House / Flat / Building No., Street, Area / Locality, Landmark" required>
 </div>
                 <div>
+    <label for="permStateSelect">PERMANENT STATE <span style="color:#dc2626;">*</span></label>
+    <select name="PERMANENT STATE" id="permStateSelect" required>
+        <option value="">-- Select Permanent State --</option>
+    </select>
+</div>
+<div>
     <label for="permCitySelect">PERMANENT CITY <span style="color:#dc2626;">*</span></label>
     <select id="permCitySelect" required>
         <option value="">-- Select State First --</option>
@@ -171,13 +177,7 @@
     <input type="text" id="permCityOther" placeholder="Enter your City / Town" style="display:none; margin-top:8px;">
     <input type="hidden" name="PERMANENT CITY" id="permCityFinal">
 </div>
-                <div>
-    <label for="permStateSelect">PERMANENT STATE <span style="color:#dc2626;">*</span></label>
-    <select name="PERMANENT STATE" id="permStateSelect" required>
-        <option value="">-- Select Permanent State --</option>
-    </select>
-</div>
-                <div>
+<div>
                     <label>PERMANENT ADD PIN CODE <span class="req">*</span></label>
                     <input type="text" name="PERMANENT ADD PIN CODE" id="permPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
                 </div>
@@ -468,85 +468,24 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = (err && err.message ? err.message : "Cannot connect to server.");
+            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
         }
     });
 </script>
-<script id="dup-form2-handler">
+<script id="form1-unified-controller">
 (function () {
-    const origFetch = window.fetch;
-    window.fetch = async function (...args) {
-        const response = await origFetch.apply(this, args);
-        try {
-            const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url) || '';
-            if (url.includes('/api/form1') && response.status === 409) {
-                const clone = response.clone();
-                const data = await clone.json();
-                if (data && data.duplicate) {
-                    showDuplicateRedirectPrompt(data);
-                }
-            }
-        } catch (e) {}
-        return response;
-    };
-
-    function showDuplicateRedirectPrompt(data) {
-        let box = document.getElementById('duplicateForm2Box');
-        if (!box) {
-            box = document.createElement('div');
-            box.id = 'duplicateForm2Box';
-            box.style.cssText = 'margin:18px 0;padding:18px 20px;background:#eff6ff;border:2px solid #2563eb;border-radius:10px;color:#0f172a;font-family:inherit;box-shadow:0 6px 18px rgba(37,99,235,0.12);';
-            const form = document.querySelector('form');
-            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
-            if (submitBtn && submitBtn.parentNode) {
-                submitBtn.parentNode.insertBefore(box, submitBtn.nextSibling);
-            } else if (form) {
-                form.appendChild(box);
-            } else {
-                document.body.appendChild(box);
-            }
-        }
-
-        const isGhPages = window.location.hostname.includes('github.io');
-        const nextPage = data.form2Completed
-            ? (isGhPages ? 'form3.html' : '/form3.html')
-            : (isGhPages ? 'form2.html' : '/form2.html');
-        const targetUrl = data.mobile ? `${nextPage}?mobile=${encodeURIComponent(data.mobile)}` : nextPage;
-        const btnLabel = data.form2Completed
-            ? 'Go to Form 3 (Upload Pending / Replace Docs) →'
-            : 'Proceed to Form 2 (Initial Document Upload) →';
-        const btnColor = data.form2Completed ? '#d97706' : '#059669';
-
-        box.innerHTML = `
-            <div style="font-size:15px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">
-                Form 1 Already Submitted — ${data.fullName || 'Candidate'}
-            </div>
-            <div style="font-size:13.5px;color:#334155;line-height:1.5;margin-bottom:14px;">
-                Form 1 can only be filled once (Registered Mobile: <b>${data.mobile || 'N/A'}</b> • Status: <b>${data.documentsStatus || 'Pending'}</b>).<br>
-                Click below to continue to the next step.
-            </div>
-            <a href="${targetUrl}" style="display:inline-block;padding:11px 20px;background:${btnColor};color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:14px;">
-                ${btnLabel}
-            </a>
-        `;
-        box.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-})();
-</script>
-<script id="designation-dept-script">
-(function () {
+    // --- A. Designation & Department Auto-Sync ---
     const desigSelect = document.getElementById('designationSelect');
     const desigOther = document.getElementById('designationOtherInput');
     const desigFinal = document.getElementById('designationFinal');
     const deptInput = document.getElementById('departmentInput');
     const deptHint = document.getElementById('deptLockHint');
 
-    if (!desigSelect || !deptInput || !desigFinal) return;
-
     function syncDesignationAndDepartment() {
+        if (!desigSelect || !deptInput || !desigFinal) return;
         const val = desigSelect.value;
         if (val === 'Other') {
             desigOther.style.display = 'block';
@@ -563,9 +502,11 @@
             deptInput.style.cursor = 'text';
             if (deptHint) deptHint.textContent = '(Editable)';
         } else {
-            desigOther.style.display = 'none';
-            desigOther.required = false;
-            desigOther.value = '';
+            if (desigOther) {
+                desigOther.style.display = 'none';
+                desigOther.required = false;
+                desigOther.value = '';
+            }
             desigFinal.value = val;
 
             deptInput.readOnly = true;
@@ -587,21 +528,17 @@
         }
     }
 
-    desigSelect.addEventListener('change', syncDesignationAndDepartment);
-    desigOther.addEventListener('input', () => {
-        if (desigSelect.value === 'Other') desigFinal.value = desigOther.value.trim();
-    });
-
-    const parentForm = desigSelect.closest('form');
-    if (parentForm) {
-        parentForm.addEventListener('reset', () => setTimeout(syncDesignationAndDepartment, 0));
+    if (desigSelect) {
+        desigSelect.addEventListener('change', syncDesignationAndDepartment);
+        if (desigOther) {
+            desigOther.addEventListener('input', () => {
+                if (desigSelect.value === 'Other') desigFinal.value = desigOther.value.trim();
+            });
+        }
+        syncDesignationAndDepartment();
     }
-    syncDesignationAndDepartment();
-})();
-</script>
 
-<script id="address-city-map-script">
-(function () {
+    // --- B. State -> City Mapped Dropdowns ---
     const STATE_CITY_MAP = {
         "Andaman and Nicobar Islands": ["Port Blair", "Diglipur", "Mayabunder", "Rangat"],
         "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Nellore", "Kurnool", "Rajahmundry", "Tirupati", "Kakinada", "Kadapa", "Anantapur", "Eluru", "Ongole"],
@@ -648,7 +585,7 @@
         const citySel = document.getElementById(citySelectId);
         const cityOth = document.getElementById(cityOtherId);
         const cityFin = document.getElementById(cityFinalId);
-        if (!stateEl || !citySel || !cityFin) return;
+        if (!stateEl || !citySel || !cityFin) return null;
 
         statesList.forEach(st => {
             const opt = document.createElement('option');
@@ -716,7 +653,6 @@
     const currCtrl = setupStateCity('currStateSelect', 'currCitySelect', 'currCityOther', 'currCityFinal');
     const permCtrl = setupStateCity('permStateSelect', 'permCitySelect', 'permCityOther', 'permCityFinal');
 
-    // Sync "Same as Current Address" checkbox if present on form
     const sameCheckbox = document.querySelector('#sameAsCurrent, #sameAddress, input[type="checkbox"][id*="same" i]');
     if (sameCheckbox && currCtrl && permCtrl) {
         function copyCurrentToPermanent() {
@@ -758,81 +694,121 @@
         const cPinEl = document.querySelector('[name="CURRENT ADD PIN CODE"]');
         if (cPinEl) cPinEl.addEventListener('input', copyCurrentToPermanent);
     }
-})();
-</script>
-<script id="form1-status-guarantee">
-(function () {
-    const origFetch = window.fetch.bind(window);
 
-    function showBottomResult(isSuccess, title, bodyHtml, form2Url) {
-        let box = document.getElementById('form1BottomResultBox');
+    // --- C. Clean Capture-Phase Form Submission + Bottom Remarks Card ---
+    const form = document.querySelector('form');
+    if (!form) return;
+
+    function renderBottomRemarks(mode, title, messageHtml, actionBtnHtml = '') {
+        let box = document.getElementById('form1RemarksBox');
         if (!box) {
             box = document.createElement('div');
-            box.id = 'form1BottomResultBox';
-            const form = document.querySelector('form');
-            const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+            box.id = 'form1RemarksBox';
+            const submitBtn = form.querySelector('button[type="submit"]');
             if (submitBtn && submitBtn.parentNode) {
                 submitBtn.parentNode.insertBefore(box, submitBtn.nextSibling);
-            } else if (form) {
-                form.appendChild(box);
             } else {
-                document.body.appendChild(box);
+                form.appendChild(box);
             }
         }
 
-        if (isSuccess) {
-            box.style.cssText = 'margin:20px 0 6px;padding:18px 20px;background:#ecfdf5;border:2px solid #059669;border-radius:10px;color:#065f46;font-family:inherit;box-shadow:0 6px 18px rgba(5,150,105,0.14);';
-            box.innerHTML = `
-                <div style="font-size:16px;font-weight:800;color:#047857;margin-bottom:6px;">✓ ${title}</div>
-                <div style="font-size:13.5px;color:#1e293b;line-height:1.55;margin-bottom:14px;">${bodyHtml}</div>
-                <a href="${form2Url}" style="display:inline-block;padding:11px 20px;background:#059669;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:14px;">
-                    Proceed to Form 2 (Upload Documents) →
-                </a>
-            `;
+        if (mode === 'success') {
+            box.style.cssText = 'margin:20px 0 8px;padding:18px 20px;background:#ecfdf5;border:2px solid #059669;border-radius:10px;color:#065f46;font-family:inherit;box-shadow:0 6px 18px rgba(5,150,105,0.14);';
+        } else if (mode === 'duplicate') {
+            box.style.cssText = 'margin:20px 0 8px;padding:18px 20px;background:#eff6ff;border:2px solid #2563eb;border-radius:10px;color:#1e3a8a;font-family:inherit;box-shadow:0 6px 18px rgba(37,99,235,0.14);';
         } else {
-            box.style.cssText = 'margin:20px 0 6px;padding:16px 18px;background:#fef2f2;border:2px solid #dc2626;border-radius:10px;color:#991b1b;font-family:inherit;';
-            box.innerHTML = `
-                <div style="font-size:15px;font-weight:800;margin-bottom:4px;">${title}</div>
-                <div style="font-size:13.5px;line-height:1.5;">${bodyHtml}</div>
-            `;
+            box.style.cssText = 'margin:20px 0 8px;padding:16px 18px;background:#fef2f2;border:2px solid #dc2626;border-radius:10px;color:#991b1b;font-family:inherit;';
         }
+
+        box.innerHTML = `
+            <div style="font-size:15.5px;font-weight:800;margin-bottom:6px;">${title}</div>
+            <div style="font-size:13.5px;color:#1e293b;line-height:1.55;${actionBtnHtml ? 'margin-bottom:14px;' : ''}">${messageHtml}</div>
+            ${actionBtnHtml}
+        `;
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
-    window.fetch = async function (input, init) {
-        const url = typeof input === 'string' ? input : (input && input.url) || '';
-        const isForm1Post = url.includes('/api/form1') && (!init || !init.method || init.method.toUpperCase() === 'POST');
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+
+        syncDesignationAndDepartment();
+        if (currCtrl) currCtrl.syncCityFinal();
+        if (permCtrl) permCtrl.syncCityFinal();
+
+        const fd = new FormData(form);
+        const payload = {};
+        fd.forEach((value, key) => {
+            if (typeof value === 'string') {
+                payload[key] = value.trim();
+            }
+        });
+
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const origBtnText = submitBtn ? submitBtn.textContent : 'Submit';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Submitting...';
+        }
 
         try {
-            const response = await origFetch(input, init);
-            if (isForm1Post && response.ok) {
-                const clone = response.clone();
-                const data = await clone.json();
-                if (data && data.success) {
-                    const isGhPages = window.location.hostname.includes('github.io');
-                    const baseForm2 = isGhPages ? 'form2.html' : '/form2.html';
-                    const targetUrl = data.mobile ? `${baseForm2}?mobile=${encodeURIComponent(data.mobile)}` : baseForm2;
-                    showBottomResult(
-                        true,
-                        'Form 1 Submitted Successfully!',
-                        `Your details have been saved (Candidate ID: <b>${data.candidateId || ''}</b> • Mobile: <b>${data.mobile || ''}</b>).<br>Click below to continue to <b>Form 2</b> to upload your documents.`,
-                        targetUrl
-                    );
-                }
-            }
-            return response;
-        } catch (err) {
-            if (isForm1Post) {
-                showBottomResult(
-                    false,
-                    'Submission Failed',
-                    (err && err.message) ? err.message : 'Unable to connect to the server. Please check your connection and try again.',
-                    ''
+            const res = await fetch('/api/form1', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            const isGhPages = window.location.hostname.includes('github.io');
+
+            if (res.ok && data.success) {
+                const baseForm2 = isGhPages ? 'form2.html' : '/form2.html';
+                const targetUrl = data.mobile ? `${baseForm2}?mobile=${encodeURIComponent(data.mobile)}` : baseForm2;
+                const btnHtml = `<a href="${targetUrl}" style="display:inline-block;padding:11px 20px;background:#059669;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:14px;">Proceed to Form 2 (Upload Documents) →</a>`;
+
+                renderBottomRemarks(
+                    'success',
+                    '✓ Form 1 Submitted Successfully!',
+                    `Candidate details saved for <b>${payload['FULL NAME'] || 'Candidate'}</b> (Candidate ID: <b>${data.candidateId || ''}</b> • Mobile: <b>${data.mobile || ''}</b>).<br>Click below to continue to <b>Form 2</b> to upload your documents.`,
+                    btnHtml
+                );
+            } else if (res.status === 409 && data.duplicate) {
+                const nextPage = data.form2Completed
+                    ? (isGhPages ? 'form3.html' : '/form3.html')
+                    : (isGhPages ? 'form2.html' : '/form2.html');
+                const targetUrl = data.mobile ? `${nextPage}?mobile=${encodeURIComponent(data.mobile)}` : nextPage;
+                const btnLabel = data.form2Completed
+                    ? 'Go to Form 3 (Upload Pending / Replace Docs) →'
+                    : 'Proceed to Form 2 (Upload Documents) →';
+                const btnColor = data.form2Completed ? '#d97706' : '#059669';
+                const btnHtml = `<a href="${targetUrl}" style="display:inline-block;padding:11px 20px;background:${btnColor};color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;font-size:14px;">${btnLabel}</a>`;
+
+                renderBottomRemarks(
+                    'duplicate',
+                    `You have already submitted Form 1 — ${data.fullName || 'Candidate'}`,
+                    `Form 1 can only be filled once (Registered Mobile: <b>${data.mobile || 'N/A'}</b> • Documents Status: <b>${data.documentsStatus || 'Pending'}</b>).<br>Click below to proceed to the next step.`,
+                    btnHtml
+                );
+            } else {
+                renderBottomRemarks(
+                    'error',
+                    'Submission Error',
+                    data.message || `Server returned error (HTTP ${res.status}).`
                 );
             }
-            throw err;
+        } catch (err) {
+            renderBottomRemarks(
+                'error',
+                'Connection Error',
+                (err && err.message) ? err.message : 'Unable to connect to server. Please check your connection and try again.'
+            );
+        } finally {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origBtnText;
+            }
         }
-    };
+    }, true);
 })();
 </script>
 <script id="gh-tunnel-router">
