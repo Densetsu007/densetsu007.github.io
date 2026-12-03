@@ -468,7 +468,7 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = (err && err.message ? err.message : 'Cannot connect to server.');
+            alertBox.textContent = (err && err.message ? err.message : "Cannot connect to server.");
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
@@ -606,28 +606,46 @@
 <script id="gh-tunnel-router">
 (function () {
     const origFetch = window.fetch.bind(window);
+    let cachedBaseUrl = null;
 
-    async function getLiveApiBaseUrl() {
-        try {
-            const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
-            if (res.ok) {
-                const text = await res.text();
-                const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
-                if (match && match[1]) {
-                    const cleanUrl = match[1].trim().replace(/\/+$/, '');
-                    if (!cleanUrl.includes('localhost') && !cleanUrl.includes('127.0.0.1')) {
-                        return cleanUrl;
-                    }
-                    throw new Error('config.js on GitHub still points to localhost. Paste your active .lhr.life or .trycloudflare.com URL into config.js.');
-                }
-            }
-        } catch (err) {
-            if (err && err.message && err.message.includes('config.js')) throw err;
+    function renderStatusBanner(ok, text) {
+        let bar = document.getElementById('liveServerStatusBar');
+        if (!bar) {
+            bar = document.createElement('div');
+            bar.id = 'liveServerStatusBar';
+            bar.style.cssText = 'max-width:860px;margin:0 auto 14px;padding:10px 16px;border-radius:8px;font-size:13px;font-weight:700;font-family:Segoe UI,system-ui,sans-serif;display:flex;align-items:center;justify-content:space-between;gap:10px;';
+            document.body.insertBefore(bar, document.body.firstChild);
         }
-        if (window.API_BASE_URL && !String(window.API_BASE_URL).includes('localhost')) {
-            return String(window.API_BASE_URL).trim().replace(/\/+$/, '');
+        if (ok) {
+            bar.style.background = '#ecfdf5';
+            bar.style.color = '#065f46';
+            bar.style.border = '1.5px solid #6ee7b7';
+            bar.innerHTML = '<span>● Server Connected</span><span style="font-weight:500;font-size:12px;">' + text + '</span>';
+        } else {
+            bar.style.background = '#fef2f2';
+            bar.style.color = '#991b1b';
+            bar.style.border = '1.5px solid #fca5a5';
+            bar.innerHTML = '<span>● Server Offline: ' + text + '</span>';
         }
-        throw new Error('Could not read active tunnel URL from config.js on GitHub.');
+    }
+
+    async function getLiveApiBaseUrl(forceRefresh = false) {
+        if (cachedBaseUrl && !forceRefresh) return cachedBaseUrl;
+        const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('config.js could not be loaded from GitHub (HTTP ' + res.status + ').');
+        }
+        const text = await res.text();
+        const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+        if (!match || !match[1]) {
+            throw new Error('API_BASE_URL is missing inside config.js on GitHub.');
+        }
+        const cleanUrl = match[1].trim().replace(/\/+$/, '');
+        if (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1')) {
+            throw new Error('config.js on GitHub still has localhost. Paste https://diffuser-dreamt-oblivious.ngrok-free.dev into config.js.');
+        }
+        cachedBaseUrl = cleanUrl;
+        return cleanUrl;
     }
 
     window.fetch = async function (input, init) {
@@ -635,20 +653,40 @@
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            const baseUrl = await getLiveApiBaseUrl();
+            const baseUrl = await getLiveApiBaseUrl(true);
             const targetUrl = baseUrl + apiMatch[1];
+            const nextInit = Object.assign({}, init || {});
+            const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
+            headers.set('ngrok-skip-browser-warning', 'true');
+            nextInit.headers = headers;
+
             try {
-                if (typeof input === 'string') {
-                    return await origFetch(targetUrl, init);
-                }
-                return await origFetch(new Request(targetUrl, input), init);
+                return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
-                throw new Error('Cannot reach backend at ' + baseUrl + '. Ensure both CMD windows (Node Server & Tunnel) are open on your PC.');
+                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — ensure Node & ngrok CMD windows are open on PC');
+                throw new Error('Cannot reach backend at ' + baseUrl + '. Ensure both CMD windows (Node Server & ngrok) are open on your PC.');
             }
         }
 
         return origFetch(input, init);
     };
+
+    window.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const baseUrl = await getLiveApiBaseUrl(true);
+            const health = await origFetch(baseUrl + '/api/health', {
+                cache: 'no-store',
+                headers: { 'ngrok-skip-browser-warning': 'true' }
+            });
+            if (health.ok) {
+                renderStatusBanner(true, baseUrl);
+            } else {
+                renderStatusBanner(false, baseUrl + ' returned HTTP ' + health.status);
+            }
+        } catch (err) {
+            renderStatusBanner(false, err.message || 'Tunnel unreachable');
+        }
+    });
 })();
 </script>
 </body>
