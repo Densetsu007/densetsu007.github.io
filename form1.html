@@ -129,22 +129,24 @@
 
             <div class="sub-title">Current Residential Address</div>
             <div class="grid">
+                <div style="grid-column: 1 / -1;">
+    <label for="currFullAddress">CURRENT FULL ADDRESS <span style="color:#dc2626;">*</span></label>
+    <input type="text" name="CURRENT FULL ADDRESS" id="currFullAddress" placeholder="House / Flat / Building No., Street, Area / Locality, Landmark" required>
+</div>
                 <div>
-                    <label>House / Flat / Building & Street <span class="req">*</span></label>
-                    <input type="text" name="CURRENT HOUSE / STREET" id="currLine1" placeholder="Flat No, Building, Street" required>
-                </div>
+    <label for="currCitySelect">CURRENT CITY <span style="color:#dc2626;">*</span></label>
+    <select id="currCitySelect" required>
+        <option value="">-- Select State First --</option>
+    </select>
+    <input type="text" id="currCityOther" placeholder="Enter your City / Town" style="display:none; margin-top:8px;">
+    <input type="hidden" name="CURRENT CITY" id="currCityFinal">
+</div>
                 <div>
-                    <label>Area / Locality / Landmark <span class="req">*</span></label>
-                    <input type="text" name="CURRENT AREA / LOCALITY" id="currLine2" placeholder="Sector, Area, Landmark" required>
-                </div>
-                <div>
-                    <label>City / District <span class="req">*</span></label>
-                    <input type="text" name="CURRENT CITY" id="currCity" placeholder="e.g. Navi Mumbai" required>
-                </div>
-                <div>
-                    <label>State / Union Territory <span class="req">*</span></label>
-                    <select name="CURRENT STATE" id="currState" class="state-select" required></select>
-                </div>
+    <label for="currStateSelect">CURRENT STATE <span style="color:#dc2626;">*</span></label>
+    <select name="CURRENT STATE" id="currStateSelect" required>
+        <option value="">-- Select Current State --</option>
+    </select>
+</div>
                 <div>
                     <label>CURRENT ADD PIN CODE <span class="req">*</span></label>
                     <input type="text" name="CURRENT ADD PIN CODE" id="currPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
@@ -157,22 +159,24 @@
                 <span>Same as Current Address & PIN Code</span>
             </label>
             <div class="grid">
+                <div style="grid-column: 1 / -1;">
+    <label for="permFullAddress">PERMANENT FULL ADDRESS <span style="color:#dc2626;">*</span></label>
+    <input type="text" name="PERMANENT FULL ADDRESS" id="permFullAddress" placeholder="House / Flat / Building No., Street, Area / Locality, Landmark" required>
+</div>
                 <div>
-                    <label>House / Flat / Building & Street <span class="req">*</span></label>
-                    <input type="text" name="PERMANENT HOUSE / STREET" id="permLine1" placeholder="Flat No, Building, Street" required>
-                </div>
+    <label for="permCitySelect">PERMANENT CITY <span style="color:#dc2626;">*</span></label>
+    <select id="permCitySelect" required>
+        <option value="">-- Select State First --</option>
+    </select>
+    <input type="text" id="permCityOther" placeholder="Enter your City / Town" style="display:none; margin-top:8px;">
+    <input type="hidden" name="PERMANENT CITY" id="permCityFinal">
+</div>
                 <div>
-                    <label>Area / Locality / Landmark <span class="req">*</span></label>
-                    <input type="text" name="PERMANENT AREA / LOCALITY" id="permLine2" placeholder="Sector, Area, Landmark" required>
-                </div>
-                <div>
-                    <label>City / District <span class="req">*</span></label>
-                    <input type="text" name="PERMANENT CITY" id="permCity" placeholder="e.g. Navi Mumbai" required>
-                </div>
-                <div>
-                    <label>State / Union Territory <span class="req">*</span></label>
-                    <select name="PERMANENT STATE" id="permState" class="state-select" required></select>
-                </div>
+    <label for="permStateSelect">PERMANENT STATE <span style="color:#dc2626;">*</span></label>
+    <select name="PERMANENT STATE" id="permStateSelect" required>
+        <option value="">-- Select Permanent State --</option>
+    </select>
+</div>
                 <div>
                     <label>PERMANENT ADD PIN CODE <span class="req">*</span></label>
                     <input type="text" name="PERMANENT ADD PIN CODE" id="permPin" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN" required>
@@ -204,10 +208,6 @@
     <input type="text" name="DEPARTMENT" id="departmentInput" placeholder="Auto-selected based on Designation" readonly required style="background:#e2e8f0; color:#334155; cursor:not-allowed;">
 </div>
 <div>
-    <label for="departmentInput">DEPARTMENT <span style="color:#dc2626;">*</span> <small id="deptLockHint" style="font-weight:600; color:#64748b; text-transform:none;"></small></label>
-    <input type="text" name="DEPARTMENT" id="departmentInput" placeholder="Auto-selected based on Designation" readonly required style="background:#e2e8f0; color:#334155; cursor:not-allowed;">
-</div>
-                <div>
                     <label>HIGHEST QUALIFICATION <span class="req">*</span></label>
                     <select name="HIGHEST QUALIFICATION" required>
                         <option value="">Select Qualification</option>
@@ -475,73 +475,6 @@
         }
     });
 </script>
-<script id="designation-dept-script">
-(function () {
-    const desigSelect = document.getElementById('designationSelect');
-    const desigOther = document.getElementById('designationOtherInput');
-    const desigFinal = document.getElementById('designationFinal');
-    const deptInput = document.getElementById('departmentInput');
-    const deptHint = document.getElementById('deptLockHint');
-
-    if (!desigSelect || !deptInput || !desigFinal) return;
-
-    function syncDesignationAndDepartment() {
-        const val = desigSelect.value;
-
-        if (val === 'Other') {
-            desigOther.style.display = 'block';
-            desigOther.required = true;
-            desigFinal.value = desigOther.value.trim();
-
-            deptInput.readOnly = false;
-            if (deptInput.value === 'Remote Connect' || deptInput.value === 'Smart Collect') {
-                deptInput.value = '';
-            }
-            deptInput.placeholder = 'Enter Department';
-            deptInput.style.background = '#ffffff';
-            deptInput.style.color = '#0f172a';
-            deptInput.style.cursor = 'text';
-            if (deptHint) deptHint.textContent = '(Editable)';
-        } else {
-            desigOther.style.display = 'none';
-            desigOther.required = false;
-            desigOther.value = '';
-            desigFinal.value = val;
-
-            deptInput.readOnly = true;
-            deptInput.style.background = '#e2e8f0';
-            deptInput.style.color = '#334155';
-            deptInput.style.cursor = 'not-allowed';
-
-            if (val === 'Associate (TC)') {
-                deptInput.value = 'Remote Connect';
-                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
-            } else if (val === 'Account Officer (Field)') {
-                deptInput.value = 'Smart Collect';
-                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
-            } else {
-                deptInput.value = '';
-                deptInput.placeholder = 'Auto-selected based on Designation';
-                if (deptHint) deptHint.textContent = '';
-            }
-        }
-    }
-
-    desigSelect.addEventListener('change', syncDesignationAndDepartment);
-    desigOther.addEventListener('input', () => {
-        if (desigSelect.value === 'Other') {
-            desigFinal.value = desigOther.value.trim();
-        }
-    });
-
-    const parentForm = desigSelect.closest('form');
-    if (parentForm) {
-        parentForm.addEventListener('reset', () => setTimeout(syncDesignationAndDepartment, 0));
-    }
-
-    syncDesignationAndDepartment();
-})();
-</script>
 <script id="dup-form2-handler">
 (function () {
     const origFetch = window.fetch;
@@ -600,6 +533,230 @@
             </a>
         `;
         box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+})();
+</script>
+<script id="designation-dept-script">
+(function () {
+    const desigSelect = document.getElementById('designationSelect');
+    const desigOther = document.getElementById('designationOtherInput');
+    const desigFinal = document.getElementById('designationFinal');
+    const deptInput = document.getElementById('departmentInput');
+    const deptHint = document.getElementById('deptLockHint');
+
+    if (!desigSelect || !deptInput || !desigFinal) return;
+
+    function syncDesignationAndDepartment() {
+        const val = desigSelect.value;
+        if (val === 'Other') {
+            desigOther.style.display = 'block';
+            desigOther.required = true;
+            desigFinal.value = desigOther.value.trim();
+
+            deptInput.readOnly = false;
+            if (deptInput.value === 'Remote Connect' || deptInput.value === 'Smart Collect') {
+                deptInput.value = '';
+            }
+            deptInput.placeholder = 'Enter Department';
+            deptInput.style.background = '#ffffff';
+            deptInput.style.color = '#0f172a';
+            deptInput.style.cursor = 'text';
+            if (deptHint) deptHint.textContent = '(Editable)';
+        } else {
+            desigOther.style.display = 'none';
+            desigOther.required = false;
+            desigOther.value = '';
+            desigFinal.value = val;
+
+            deptInput.readOnly = true;
+            deptInput.style.background = '#e2e8f0';
+            deptInput.style.color = '#334155';
+            deptInput.style.cursor = 'not-allowed';
+
+            if (val === 'Associate (TC)') {
+                deptInput.value = 'Remote Connect';
+                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
+            } else if (val === 'Account Officer (Field)') {
+                deptInput.value = 'Smart Collect';
+                if (deptHint) deptHint.textContent = '(Auto-selected • Locked)';
+            } else {
+                deptInput.value = '';
+                deptInput.placeholder = 'Auto-selected based on Designation';
+                if (deptHint) deptHint.textContent = '';
+            }
+        }
+    }
+
+    desigSelect.addEventListener('change', syncDesignationAndDepartment);
+    desigOther.addEventListener('input', () => {
+        if (desigSelect.value === 'Other') desigFinal.value = desigOther.value.trim();
+    });
+
+    const parentForm = desigSelect.closest('form');
+    if (parentForm) {
+        parentForm.addEventListener('reset', () => setTimeout(syncDesignationAndDepartment, 0));
+    }
+    syncDesignationAndDepartment();
+})();
+</script>
+
+<script id="address-city-map-script">
+(function () {
+    const STATE_CITY_MAP = {
+        "Andaman and Nicobar Islands": ["Port Blair", "Diglipur", "Mayabunder", "Rangat"],
+        "Andhra Pradesh": ["Visakhapatnam", "Vijayawada", "Guntur", "Nellore", "Kurnool", "Rajahmundry", "Tirupati", "Kakinada", "Kadapa", "Anantapur", "Eluru", "Ongole"],
+        "Arunachal Pradesh": ["Itanagar", "Naharlagun", "Pasighat", "Tawang", "Ziro"],
+        "Assam": ["Guwahati", "Silchar", "Dibrugarh", "Jorhat", "Nagaon", "Tinsukia", "Tezpur"],
+        "Bihar": ["Patna", "Gaya", "Bhagalpur", "Muzaffarpur", "Purnia", "Darbhanga", "Arrah", "Begusarai", "Katihar", "Munger", "Chhapra"],
+        "Chandigarh": ["Chandigarh"],
+        "Chhattisgarh": ["Raipur", "Bhilai", "Bilaspur", "Korba", "Durg", "Rajnandgaon", "Jagdalpur", "Ambikapur"],
+        "Dadra and Nagar Haveli and Daman and Diu": ["Silvassa", "Daman", "Diu"],
+        "Delhi": ["New Delhi", "Central Delhi", "East Delhi", "North Delhi", "South Delhi", "West Delhi", "Dwarka", "Rohini", "Saket", "Janakpuri"],
+        "Goa": ["Panaji", "Margao", "Vasco da Gama", "Mapusa", "Ponda"],
+        "Gujarat": ["Ahmedabad", "Surat", "Vadodara", "Rajkot", "Bhavnagar", "Jamnagar", "Gandhinagar", "Junagadh", "Anand", "Navsari", "Morbi", "Nadiad", "Bharuch", "Vapi", "Valsad"],
+        "Haryana": ["Gurugram", "Faridabad", "Panipat", "Ambala", "Yamunanagar", "Rohtak", "Hisar", "Karnal", "Sonipat", "Panchkula"],
+        "Himachal Pradesh": ["Shimla", "Dharamshala", "Solan", "Mandi", "Kullu", "Manali", "Baddi"],
+        "Jammu and Kashmir": ["Srinagar", "Jammu", "Anantnag", "Baramulla", "Udhampur", "Kathua"],
+        "Jharkhand": ["Ranchi", "Jamshedpur", "Dhanbad", "Bokaro", "Deoghar", "Hazaribagh", "Giridih"],
+        "Karnataka": ["Bengaluru", "Mysuru", "Hubballi-Dharwad", "Mangaluru", "Belagavi", "Kalaburagi", "Davanagere", "Ballari", "Vijayapura", "Shivamogga", "Tumakuru", "Udupi"],
+        "Kerala": ["Thiruvananthapuram", "Kochi", "Kozhikode", "Thrissur", "Kollam", "Kannur", "Alappuzha", "Palakkad", "Malappuram", "Kottayam"],
+        "Ladakh": ["Leh", "Kargil"],
+        "Lakshadweep": ["Kavaratti", "Agatti", "Minicoy"],
+        "Madhya Pradesh": ["Indore", "Bhopal", "Jabalpur", "Gwalior", "Ujjain", "Sagar", "Dewas", "Satna", "Ratlam", "Rewa", "Singrauli", "Burhanpur"],
+        "Maharashtra": ["Mumbai", "Navi Mumbai", "Thane", "Panvel", "Kalyan-Dombivli", "Mira-Bhayandar", "Vasai-Virar", "Bhiwandi", "Palghar", "Pune", "Pimpri-Chinchwad", "Nagpur", "Nashik", "Chhatrapati Sambhajinagar (Aurangabad)", "Solapur", "Kolhapur", "Sangli", "Satara", "Ahmednagar", "Jalgaon", "Amravati", "Nanded", "Latur", "Akola", "Dhule", "Chandrapur", "Parbhani", "Jalna", "Ratnagiri", "Alibag", "Wardha", "Yavatmal"],
+        "Manipur": ["Imphal", "Thoubal", "Bishnupur", "Churachandpur"],
+        "Meghalaya": ["Shillong", "Tura", "Jowai", "Nongpoh"],
+        "Mizoram": ["Aizawl", "Lunglei", "Champhai"],
+        "Nagaland": ["Kohima", "Dimapur", "Mokokchung", "Tuensang"],
+        "Odisha": ["Bhubaneswar", "Cuttack", "Rourkela", "Berhampur", "Sambalpur", "Puri", "Balasore", "Bhadrak"],
+        "Puducherry": ["Puducherry", "Karaikal", "Mahe", "Yanam"],
+        "Punjab": ["Ludhiana", "Amritsar", "Jalandhar", "Patiala", "Bathinda", "Mohali", "Pathankot", "Hoshiarpur"],
+        "Rajasthan": ["Jaipur", "Jodhpur", "Kota", "Bikaner", "Ajmer", "Udaipur", "Bhilwara", "Alwar", "Bharatpur", "Sikar"],
+        "Sikkim": ["Gangtok", "Namchi", "Gyalshing", "Mangan"],
+        "Tamil Nadu": ["Chennai", "Coimbatore", "Madurai", "Tiruchirappalli", "Salem", "Tirunelveli", "Tiruppur", "Vellore", "Erode", "Thoothukudi", "Thanjavur", "Dindigul"],
+        "Telangana": ["Hyderabad", "Secunderabad", "Warangal", "Nizamabad", "Karimnagar", "Khammam", "Ramagundam", "Mahbubnagar"],
+        "Tripura": ["Agartala", "Udaipur", "Dharmanagar", "Kailashahar"],
+        "Uttar Pradesh": ["Lucknow", "Kanpur", "Ghaziabad", "Agra", "Varanasi", "Meerut", "Prayagraj", "Bareilly", "Aligarh", "Moradabad", "Saharanpur", "Gorakhpur", "Noida", "Greater Noida", "Jhansi", "Mathura"],
+        "Uttarakhand": ["Dehradun", "Haridwar", "Roorkee", "Haldwani", "Rudrapur", "Kashipur", "Rishikesh", "Nainital"],
+        "West Bengal": ["Kolkata", "Howrah", "Durgapur", "Asansol", "Siliguri", "Bardhaman", "Malda", "Baharampur", "Kharagpur", "Haldia"]
+    };
+
+    const statesList = Object.keys(STATE_CITY_MAP);
+
+    function setupStateCity(stateId, citySelectId, cityOtherId, cityFinalId) {
+        const stateEl = document.getElementById(stateId);
+        const citySel = document.getElementById(citySelectId);
+        const cityOth = document.getElementById(cityOtherId);
+        const cityFin = document.getElementById(cityFinalId);
+        if (!stateEl || !citySel || !cityFin) return;
+
+        statesList.forEach(st => {
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = st;
+            stateEl.appendChild(opt);
+        });
+
+        function populateCities() {
+            const st = stateEl.value;
+            citySel.innerHTML = '';
+            cityOth.style.display = 'none';
+            cityOth.required = false;
+            cityOth.value = '';
+            cityFin.value = '';
+
+            if (!st || !STATE_CITY_MAP[st]) {
+                const def = document.createElement('option');
+                def.value = '';
+                def.textContent = '-- Select State First --';
+                citySel.appendChild(def);
+                return;
+            }
+
+            const placeholder = document.createElement('option');
+            placeholder.value = '';
+            placeholder.textContent = '-- Select City --';
+            citySel.appendChild(placeholder);
+
+            STATE_CITY_MAP[st].forEach(city => {
+                const opt = document.createElement('option');
+                opt.value = city;
+                opt.textContent = city;
+                citySel.appendChild(opt);
+            });
+
+            const otherOpt = document.createElement('option');
+            otherOpt.value = '__OTHER__';
+            otherOpt.textContent = 'Other (Enter Manually)';
+            citySel.appendChild(otherOpt);
+        }
+
+        function syncCityFinal() {
+            if (citySel.value === '__OTHER__') {
+                cityOth.style.display = 'block';
+                cityOth.required = true;
+                cityFin.value = cityOth.value.trim();
+            } else {
+                cityOth.style.display = 'none';
+                cityOth.required = false;
+                cityOth.value = '';
+                cityFin.value = citySel.value;
+            }
+        }
+
+        stateEl.addEventListener('change', populateCities);
+        citySel.addEventListener('change', syncCityFinal);
+        cityOth.addEventListener('input', () => {
+            if (citySel.value === '__OTHER__') cityFin.value = cityOth.value.trim();
+        });
+
+        return { populateCities, syncCityFinal };
+    }
+
+    const currCtrl = setupStateCity('currStateSelect', 'currCitySelect', 'currCityOther', 'currCityFinal');
+    const permCtrl = setupStateCity('permStateSelect', 'permCitySelect', 'permCityOther', 'permCityFinal');
+
+    // Sync "Same as Current Address" checkbox if present on form
+    const sameCheckbox = document.querySelector('#sameAsCurrent, #sameAddress, input[type="checkbox"][id*="same" i]');
+    if (sameCheckbox && currCtrl && permCtrl) {
+        function copyCurrentToPermanent() {
+            if (!sameCheckbox.checked) return;
+            const cAddr = document.getElementById('currFullAddress');
+            const pAddr = document.getElementById('permFullAddress');
+            const cState = document.getElementById('currStateSelect');
+            const pState = document.getElementById('permStateSelect');
+            const cCitySel = document.getElementById('currCitySelect');
+            const pCitySel = document.getElementById('permCitySelect');
+            const cCityOth = document.getElementById('currCityOther');
+            const pCityOth = document.getElementById('permCityOther');
+            const cPin = document.querySelector('[name="CURRENT ADD PIN CODE"]');
+            const pPin = document.querySelector('[name="PERMANENT ADD PIN CODE"]');
+
+            if (cAddr && pAddr) pAddr.value = cAddr.value;
+            if (cState && pState) {
+                pState.value = cState.value;
+                permCtrl.populateCities();
+            }
+            if (cCitySel && pCitySel) {
+                pCitySel.value = cCitySel.value;
+                if (cCitySel.value === '__OTHER__' && cCityOth && pCityOth) {
+                    pCityOth.value = cCityOth.value;
+                }
+                permCtrl.syncCityFinal();
+            }
+            if (cPin && pPin) pPin.value = cPin.value;
+        }
+
+        sameCheckbox.addEventListener('change', copyCurrentToPermanent);
+        ['currFullAddress', 'currStateSelect', 'currCitySelect', 'currCityOther'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', copyCurrentToPermanent);
+                el.addEventListener('change', copyCurrentToPermanent);
+            }
+        });
+        const cPinEl = document.querySelector('[name="CURRENT ADD PIN CODE"]');
+        if (cPinEl) cPinEl.addEventListener('input', copyCurrentToPermanent);
     }
 })();
 </script>
@@ -663,8 +820,8 @@
             try {
                 return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
-                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — ensure Node & ngrok CMD windows are open on PC');
-                throw new Error('Cannot reach backend at ' + baseUrl + '. Ensure both CMD windows (Node Server & ngrok) are open on your PC.');
+                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — run start-onboarding.bat on your PC');
+                throw new Error('Cannot reach backend at ' + baseUrl + '. Please run start-onboarding.bat on your PC.');
             }
         }
 
@@ -691,6 +848,7 @@
 </script>
 </body>
 </html>
+
 
 
 

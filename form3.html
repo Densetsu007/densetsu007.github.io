@@ -378,8 +378,8 @@
             try {
                 return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
-                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — ensure Node & ngrok CMD windows are open on PC');
-                throw new Error('Cannot reach backend at ' + baseUrl + '. Ensure both CMD windows (Node Server & ngrok) are open on your PC.');
+                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — run start-onboarding.bat on your PC');
+                throw new Error('Cannot reach backend at ' + baseUrl + '. Please run start-onboarding.bat on your PC.');
             }
         }
 
