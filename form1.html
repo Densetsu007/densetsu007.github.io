@@ -304,9 +304,7 @@
     </form>
 </div>
 
-<script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
-    const API_BASE_URL = (window.API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
     const indianStates = [
         "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
         "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
@@ -441,7 +439,7 @@
         submitBtn.textContent = 'Saving...';
 
         try {
-            const response = await fetch(`${API_BASE_URL}/api/form1`, {
+            const response = await fetch('/api/form1', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
@@ -451,7 +449,7 @@
             alertBox.style.display = 'block';
             if (response.ok && result.success) {
                 alertBox.className = 'alert success';
-                const nextUrl = `form2.html?mobile=${encodeURIComponent(data['MOBILE NO'])}`;
+                const nextUrl = `/form2.html?mobile=${encodeURIComponent(data['MOBILE NO'])}`;
                 alertBox.innerHTML = `
                     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
                         <span>Success! ${result.message} (ID: ${result.candidateId})</span>
@@ -470,7 +468,7 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
+            alertBox.textContent = (err && err.message ? err.message : 'Cannot connect to server.');
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
@@ -605,8 +603,57 @@
     }
 })();
 </script>
+<script id="gh-tunnel-router">
+(function () {
+    const origFetch = window.fetch.bind(window);
+
+    async function getLiveApiBaseUrl() {
+        try {
+            const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) {
+                const text = await res.text();
+                const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+                if (match && match[1]) {
+                    const cleanUrl = match[1].trim().replace(/\/+$/, '');
+                    if (!cleanUrl.includes('localhost') && !cleanUrl.includes('127.0.0.1')) {
+                        return cleanUrl;
+                    }
+                    throw new Error('config.js on GitHub still points to localhost. Paste your active .lhr.life or .trycloudflare.com URL into config.js.');
+                }
+            }
+        } catch (err) {
+            if (err && err.message && err.message.includes('config.js')) throw err;
+        }
+        if (window.API_BASE_URL && !String(window.API_BASE_URL).includes('localhost')) {
+            return String(window.API_BASE_URL).trim().replace(/\/+$/, '');
+        }
+        throw new Error('Could not read active tunnel URL from config.js on GitHub.');
+    }
+
+    window.fetch = async function (input, init) {
+        const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
+        const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
+
+        if (apiMatch) {
+            const baseUrl = await getLiveApiBaseUrl();
+            const targetUrl = baseUrl + apiMatch[1];
+            try {
+                if (typeof input === 'string') {
+                    return await origFetch(targetUrl, init);
+                }
+                return await origFetch(new Request(targetUrl, input), init);
+            } catch (networkErr) {
+                throw new Error('Cannot reach backend at ' + baseUrl + '. Ensure both CMD windows (Node Server & Tunnel) are open on your PC.');
+            }
+        }
+
+        return origFetch(input, init);
+    };
+})();
+</script>
 </body>
 </html>
+
 
 
 
