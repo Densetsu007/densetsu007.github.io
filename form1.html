@@ -475,6 +475,131 @@
         }
     });
 </script>
+<script id="form1-fields-fix">
+(function () {
+    function findControl(keywords) {
+        const controls = Array.from(document.querySelectorAll('input, select, textarea'));
+        for (const el of controls) {
+            if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
+            const name = (el.getAttribute('name') || '').toLowerCase();
+            const id = (el.id || '').toLowerCase();
+            const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+            const label = el.closest('div') ? (el.closest('div').querySelector('label')?.textContent || '').toLowerCase() : '';
+            const hay = `${name} ${id} ${ph} ${label}`;
+            if (keywords.some(kw => hay.includes(kw))) return el;
+        }
+        return null;
+    }
+
+    const maritalEl = findControl(['marital']);
+    const spouseEl  = findControl(['husband', 'wife', 'spouse']);
+    const totalExpEl = findControl(['total experience', 'total_experience', 'totalexp']);
+    const expDomainEl = findControl(['experience domain', 'experience_domain', 'expdomain', 'domain']);
+    const aadhaarEl = findControl(['aadhaar', 'aadhar']);
+
+    // Ensure exact canonical name attributes exist
+    if (spouseEl && !spouseEl.getAttribute('name')) spouseEl.setAttribute('name', 'HUSBAND / WIFE NAME');
+    if (expDomainEl && !expDomainEl.getAttribute('name')) expDomainEl.setAttribute('name', 'EXPERIENCE DOMAIN');
+    if (aadhaarEl) aadhaarEl.setAttribute('name', 'AADHAAR NO');
+
+    function syncMaritalSpouse() {
+        if (!maritalEl || !spouseEl) return;
+        const status = (maritalEl.value || '').trim().toLowerCase();
+        if (status === 'single' || status === 'unmarried') {
+            spouseEl.disabled = false; // Must NOT be disabled so FormData includes it
+            spouseEl.readOnly = true;
+            spouseEl.required = false;
+            spouseEl.value = 'NA';
+            spouseEl.style.background = '#e2e8f0';
+            spouseEl.style.color = '#334155';
+        } else if (status === 'married') {
+            spouseEl.disabled = false;
+            spouseEl.readOnly = false;
+            spouseEl.required = true;
+            if (spouseEl.value === 'NA') spouseEl.value = '';
+            spouseEl.style.background = '#ffffff';
+            spouseEl.style.color = '#0f172a';
+        }
+    }
+
+    function syncExperienceDomain() {
+        if (!totalExpEl || !expDomainEl) return;
+        const exp = (totalExpEl.value || '').trim().toLowerCase();
+        if (exp === 'fresher') {
+            expDomainEl.disabled = false; // Keep enabled so FormData includes NA
+            if (expDomainEl.tagName === 'INPUT') {
+                expDomainEl.readOnly = true;
+                expDomainEl.value = 'NA';
+                expDomainEl.style.background = '#e2e8f0';
+            }
+        } else if (exp !== '') {
+            expDomainEl.disabled = false;
+            if (expDomainEl.tagName === 'INPUT') {
+                expDomainEl.readOnly = false;
+                if (expDomainEl.value === 'NA') expDomainEl.value = '';
+                expDomainEl.style.background = '#ffffff';
+            }
+        }
+    }
+
+    if (maritalEl) {
+        maritalEl.addEventListener('change', syncMaritalSpouse);
+        syncMaritalSpouse();
+    }
+    if (totalExpEl) {
+        totalExpEl.addEventListener('change', syncExperienceDomain);
+        syncExperienceDomain();
+    }
+
+    // Intercept /api/form1 POST body to guarantee canonical keys & values before sending
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (url.includes('/api/form1') && init && typeof init.body === 'string') {
+            try {
+                syncMaritalSpouse();
+                syncExperienceDomain();
+                const payload = JSON.parse(init.body);
+
+                // Normalize case-insensitive keys into exact viewer column names
+                const keyMap = {
+                    'aadhaar no': 'AADHAAR NO',
+                    'aadhaar number': 'AADHAAR NO',
+                    'aadhar no': 'AADHAAR NO',
+                    'experience domain': 'EXPERIENCE DOMAIN',
+                    'husband / wife name': 'HUSBAND / WIFE NAME',
+                    'spouse name': 'HUSBAND / WIFE NAME'
+                };
+                Object.keys(payload).forEach(k => {
+                    const canon = keyMap[k.trim().toLowerCase()];
+                    if (canon && !payload[canon] && payload[k]) {
+                        payload[canon] = payload[k];
+                    }
+                });
+
+                if (aadhaarEl && aadhaarEl.value.trim()) {
+                    payload['AADHAAR NO'] = aadhaarEl.value.replace(/\s+/g, '').trim();
+                }
+                if (expDomainEl && expDomainEl.value.trim()) {
+                    payload['EXPERIENCE DOMAIN'] = expDomainEl.value.trim();
+                } else if (String(payload['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher') {
+                    payload['EXPERIENCE DOMAIN'] = 'NA';
+                }
+
+                const mStatus = String(payload['MARITAL STATUS'] || '').trim().toLowerCase();
+                if (mStatus === 'single' || mStatus === 'unmarried') {
+                    payload['HUSBAND / WIFE NAME'] = 'NA';
+                } else if (spouseEl && spouseEl.value.trim()) {
+                    payload['HUSBAND / WIFE NAME'] = spouseEl.value.trim();
+                }
+
+                init = Object.assign({}, init, { body: JSON.stringify(payload) });
+            } catch (e) {}
+        }
+        return origFetch(input, init);
+    };
+})();
+</script>
 <script id="form1-unified-controller">
 (function () {
     // --- A. Designation & Department Auto-Sync ---
@@ -899,6 +1024,7 @@
 </script>
 </body>
 </html>
+
 
 
 
