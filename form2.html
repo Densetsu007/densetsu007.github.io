@@ -339,64 +339,109 @@
 </script>
 <script id="form2-bank-details-controller">
 (function () {
-    function injectBankDetailsSection() {
-        if (document.getElementById('bankDetailsSection')) return;
-
+    function setupBankSectionAndPosition() {
         const chequeInput = document.querySelector('[name="bankProof"], #bankProof, input[type="file"][id*="bank" i]');
         const targetForm = (chequeInput && chequeInput.closest('form')) || document.querySelector('form');
         if (!targetForm) return;
 
+        const chequeWrapper = chequeInput
+            ? (chequeInput.closest('.form-group, .doc-group, .doc-card, .field, .upload-item, .card') || chequeInput.parentElement)
+            : null;
+        const cardsContainer = (chequeWrapper && chequeWrapper.parentNode) ? chequeWrapper.parentNode : targetForm;
+
+        // Remove any previous instance before rebuilding
+        const existing = document.getElementById('bankDetailsSection');
+        if (existing) existing.remove();
+
+        // Match the exact card classes & computed colors of existing cards in Form 2
+        const refCard = chequeWrapper || cardsContainer.querySelector('.form-group, .doc-group, .doc-card, .field, .upload-item, .card');
+        const refStyle = refCard ? window.getComputedStyle(refCard) : null;
+        const refLabel = refCard ? refCard.querySelector('label, .doc-title, .field-label, strong, b') : null;
+        const refLabelStyle = refLabel ? window.getComputedStyle(refLabel) : null;
+        const refInput = document.querySelector('input[type="tel"], input[type="text"]');
+        const refInputStyle = refInput ? window.getComputedStyle(refInput) : null;
+
+        const cardBg = (refStyle && refStyle.backgroundColor && refStyle.backgroundColor !== 'rgba(0, 0, 0, 0)')
+            ? refStyle.backgroundColor
+            : '#ffffff';
+        const cardBorder = (refStyle && refStyle.borderTopWidth && refStyle.borderTopWidth !== '0px')
+            ? `${refStyle.borderTopWidth} ${refStyle.borderTopStyle} ${refStyle.borderTopColor}`
+            : '1px solid #e2e8f0';
+        const cardRadius = (refStyle && refStyle.borderRadius) ? refStyle.borderRadius : '10px';
+        const cardPadding = (refStyle && refStyle.padding && refStyle.padding !== '0px') ? refStyle.padding : '16px 18px';
+        const cardShadow = (refStyle && refStyle.boxShadow && refStyle.boxShadow !== 'none') ? refStyle.boxShadow : 'none';
+
+        const titleColor = (refLabelStyle && refLabelStyle.color) ? refLabelStyle.color : '#0f172a';
+        const labelColor = (refLabelStyle && refLabelStyle.color) ? refLabelStyle.color : '#334155';
+
+        const inpBg = (refInputStyle && refInputStyle.backgroundColor && refInputStyle.backgroundColor !== 'rgba(0, 0, 0, 0)')
+            ? refInputStyle.backgroundColor
+            : '#ffffff';
+        const inpBorder = (refInputStyle && refInputStyle.borderTopWidth && refInputStyle.borderTopWidth !== '0px')
+            ? `${refInputStyle.borderTopWidth} ${refInputStyle.borderTopStyle} ${refInputStyle.borderTopColor}`
+            : '1px solid #cbd5e1';
+        const inpRadius = (refInputStyle && refInputStyle.borderRadius) ? refInputStyle.borderRadius : '7px';
+        const inpColor = (refInputStyle && refInputStyle.color) ? refInputStyle.color : '#0f172a';
+
         const bankSection = document.createElement('div');
         bankSection.id = 'bankDetailsSection';
-        bankSection.style.cssText = 'margin: 18px 0; padding: 18px 20px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px;';
+        if (refCard && refCard.className) {
+            bankSection.className = refCard.className;
+        }
+        bankSection.style.backgroundColor = cardBg;
+        bankSection.style.border = cardBorder;
+        bankSection.style.borderRadius = cardRadius;
+        bankSection.style.padding = cardPadding;
+        bankSection.style.boxShadow = cardShadow;
+        bankSection.style.marginTop = '14px';
+        bankSection.style.marginBottom = '14px';
+
+        const inputCss = `width:100%; padding:10px 12px; border:${inpBorder}; border-radius:${inpRadius}; font-size:13.5px; background-color:${inpBg}; color:${inpColor}; box-sizing:border-box;`;
+        const labelCss = `display:block; font-size:12px; font-weight:700; color:${labelColor}; margin-bottom:5px; text-transform:uppercase;`;
+
         bankSection.innerHTML = `
-            <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px;">
-                Bank Account Details
+            <div style="font-size: 14.5px; font-weight: 700; color: ${titleColor}; margin-bottom: 4px;">
+                Bank Account Details <span style="color:#dc2626;">*</span>
             </div>
-            <div style="font-size: 12.5px; color: #475569; margin-bottom: 14px;">
-                Enter your active salary bank account details before uploading your Cancelled Cheque / Passbook copy below.
+            <div style="font-size: 12.5px; color: #64748b; margin-bottom: 14px;">
+                Enter your active salary bank account details and upload your Cancelled Cheque / Bank Passbook below.
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px;">
                 <div>
-                    <label for="f2BankName" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
-                        BANK NAME <span style="color:#dc2626;">*</span>
-                    </label>
-                    <input type="text" id="f2BankName" name="BANK NAME" placeholder="e.g. State Bank of India / HDFC Bank" required
-                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                    <label for="f2BankName" style="${labelCss}">BANK NAME <span style="color:#dc2626;">*</span></label>
+                    <input type="text" id="f2BankName" name="BANK NAME" placeholder="e.g. State Bank of India / HDFC Bank" required style="${inputCss}">
                 </div>
                 <div>
-                    <label for="f2AccountHolder" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
-                        ACCOUNT HOLDER NAME <span style="color:#dc2626;">*</span>
-                    </label>
-                    <input type="text" id="f2AccountHolder" name="ACCOUNT HOLDER NAME" placeholder="Full Name as per Bank Passbook" required
-                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                    <label for="f2AccountHolder" style="${labelCss}">ACCOUNT HOLDER NAME <span style="color:#dc2626;">*</span></label>
+                    <input type="text" id="f2AccountHolder" name="ACCOUNT HOLDER NAME" placeholder="Full Name as per Bank Passbook" required style="${inputCss}">
                 </div>
                 <div>
-                    <label for="f2AccountNumber" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
-                        ACCOUNT NUMBER <span style="color:#dc2626;">*</span>
-                    </label>
-                    <input type="text" id="f2AccountNumber" name="ACCOUNT NUMBER" inputmode="numeric" placeholder="Enter Bank Account Number" required
-                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                    <label for="f2AccountNumber" style="${labelCss}">ACCOUNT NUMBER <span style="color:#dc2626;">*</span></label>
+                    <input type="text" id="f2AccountNumber" name="ACCOUNT NUMBER" inputmode="numeric" placeholder="Enter Bank Account Number" required style="${inputCss}">
                 </div>
                 <div>
-                    <label for="f2IfscCode" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
-                        IFSC CODE <span style="color:#dc2626;">*</span>
-                    </label>
-                    <input type="text" id="f2IfscCode" name="IFSC CODE" maxlength="11" placeholder="e.g. SBIN0001234" required
-                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff; text-transform:uppercase;">
+                    <label for="f2IfscCode" style="${labelCss}">IFSC CODE <span style="color:#dc2626;">*</span></label>
+                    <input type="text" id="f2IfscCode" name="IFSC CODE" maxlength="11" placeholder="e.g. SBIN0001234" required style="${inputCss} text-transform:uppercase;">
                 </div>
             </div>
         `;
 
-        if (chequeInput) {
-            const chequeWrapper = chequeInput.closest('.form-group, .doc-group, .doc-card, .field, .upload-item') || chequeInput.parentElement;
-            if (chequeWrapper && chequeWrapper.parentNode) {
-                chequeWrapper.parentNode.insertBefore(bankSection, chequeWrapper);
-            } else {
-                targetForm.insertBefore(bankSection, targetForm.firstChild);
+        // Move BOTH Bank Account Details AND Cancelled Cheque card to the VERY LAST position before Submit
+        const submitBtn = targetForm.querySelector('button[type="submit"], input[type="submit"]');
+        let submitAnchor = null;
+        if (submitBtn && cardsContainer.contains(submitBtn)) {
+            submitAnchor = submitBtn;
+            while (submitAnchor.parentNode && submitAnchor.parentNode !== cardsContainer) {
+                submitAnchor = submitAnchor.parentNode;
             }
+        }
+
+        if (submitAnchor) {
+            cardsContainer.insertBefore(bankSection, submitAnchor);
+            if (chequeWrapper) cardsContainer.insertBefore(chequeWrapper, submitAnchor);
         } else {
-            targetForm.insertBefore(bankSection, targetForm.firstChild);
+            cardsContainer.appendChild(bankSection);
+            if (chequeWrapper) cardsContainer.appendChild(chequeWrapper);
         }
 
         const ifscEl = document.getElementById('f2IfscCode');
@@ -408,12 +453,12 @@
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', injectBankDetailsSection);
+        document.addEventListener('DOMContentLoaded', setupBankSectionAndPosition);
     } else {
-        injectBankDetailsSection();
+        setupBankSectionAndPosition();
     }
 
-    // Ensure all 4 bank fields are validated and appended to FormData on /api/form2/upload/
+    // Validate & append all 4 bank fields on /api/form2/upload/
     const origFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
