@@ -55,8 +55,7 @@
 <div class="container">
     <div class="header-banner">
         <h1>Candidate Onboarding — Form 1</h1>
-        <p>Please enter accurate personal, address, qualification, KYC, and bank details as per official documents.</p>
-    </div>
+        </div>
 
     <form id="form1">
         <!-- SECTION 1: PERSONAL & FAMILY DETAILS -->
@@ -278,25 +277,8 @@
 
         <!-- SECTION 4: BANK ACCOUNT DETAILS -->
         <div class="section-card">
-            <div class="section-title">4. Bank Account Details</div>
             <div class="grid">
-                <div>
-                    <label>BANK NAME <span class="req">*</span></label>
-                    <input type="text" name="BANK NAME" style="text-transform:uppercase" placeholder="e.g. STATE BANK OF INDIA" required>
                 </div>
-                <div>
-                    <label>ACCOUNT HOLDER NAME <span class="req">*</span></label>
-                    <input type="text" name="ACCOUNT HOLDER NAME" style="text-transform:uppercase" placeholder="Name as per Bank Passbook" required>
-                </div>
-                <div>
-                    <label>ACCOUNT NUMBER <span class="req">*</span></label>
-                    <input type="text" name="ACCOUNT NUMBER" pattern="[0-9]{9,18}" maxlength="18" placeholder="Enter Bank Account Number" required>
-                </div>
-                <div>
-                    <label>IFSC CODE <span class="req">*</span></label>
-                    <input type="text" name="IFSC CODE" pattern="[A-Za-z]{4}0[A-Za-z0-9]{6}" maxlength="11" style="text-transform:uppercase" placeholder="e.g. SBIN0001234" required>
-                </div>
-            </div>
         </div>
 
         <button type="submit" id="submitBtn">Submit</button>
@@ -468,7 +450,7 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
+            alertBox.textContent = (err && err.message ? err.message : "Cannot connect to server.");
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
@@ -477,33 +459,62 @@
 </script>
 <script id="form1-fields-fix">
 (function () {
+    const EXCLUDED_IDS = new Set([
+        'designationSelect', 'designationOtherInput', 'departmentInput',
+        'currFullAddress', 'currStateSelect', 'currCitySelect', 'currCityOther',
+        'permFullAddress', 'permStateSelect', 'permCitySelect', 'permCityOther'
+    ]);
+
+    const form = document.querySelector('form');
+    if (!form) return;
+
+    // 1. Remove any leftover Bank Account Details inputs or section headers from Form 1
+    function removeBankFieldsFromForm1() {
+        const controls = Array.from(form.querySelectorAll('input, select, textarea'));
+        for (const el of controls) {
+            const hint = `${el.name || ''} ${el.id || ''} ${el.placeholder || ''} ${el.closest('div')?.textContent || ''}`.toLowerCase();
+            if (
+                hint.includes('bank name') ||
+                hint.includes('account holder') ||
+                hint.includes('account number') ||
+                hint.includes('ifsc')
+            ) {
+                const wrapper = el.closest('.form-group, .field, .input-group') || el.parentElement;
+                if (wrapper && wrapper !== form) wrapper.remove();
+            }
+        }
+        Array.from(form.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, .section-title, .section-header')).forEach(h => {
+            if (/bank\s*(account\s*)?details/i.test(h.textContent || '')) {
+                h.remove();
+            }
+        });
+    }
+    removeBankFieldsFromForm1();
+
+    // 2. Robust field detection across labels, siblings, placeholders, IDs, and types
     const FIELD_RULES = [
-        { col: 'FATHERS NAME', match: h => h.includes('father') },
-        { col: "MOTHER'S NAME", match: h => h.includes('mother') },
-        { col: 'HUSBAND / WIFE NAME', match: h => h.includes('husband') || h.includes('wife') || h.includes('spouse') },
-        { col: 'ACCOUNT HOLDER NAME', match: h => h.includes('holder') },
-        { col: 'BANK NAME', match: h => h.includes('bank name') || h.includes('bankname') || h.includes('bank_name') },
-        { col: 'FULL NAME', match: h => h.includes('full name') || h.includes('fullname') || h.includes('full_name') || h.includes('candidate name') || /\bname\b/.test(h) },
-        { col: 'GENDER', match: h => h.includes('gender') || h.includes('sex') },
-        { col: 'DATE OF BIRTH', match: h => h.includes('birth') || h.includes('dob') },
-        { col: 'DATE OF JOINING', match: h => h.includes('joining') || h.includes('doj') },
-        { col: 'MOBILE NO', match: h => (h.includes('mobile') || h.includes('phone')) && !h.includes('emergency') },
-        { col: 'EMERGENCY CONTACT', match: h => h.includes('emergency') },
-        { col: 'Email address', match: h => h.includes('email') || h.includes('e-mail') },
-        { col: 'HIGHEST QUALIFICATION', match: h => h.includes('qualification') || h.includes('education') },
-        { col: 'CURRENT ADD PIN CODE', match: h => h.includes('current') && h.includes('pin') },
-        { col: 'PERMANENT ADD PIN CODE', match: h => h.includes('permanent') && h.includes('pin') },
-        { col: 'EXPERIENCE DOMAIN', match: h => h.includes('domain') },
-        { col: 'TOTAL EXPERIENCE', match: h => h.includes('experience') && !h.includes('domain') },
-        { col: 'AADHAAR NO', match: h => h.includes('aadhaar') || h.includes('aadhar') },
-        { col: 'PAN NO', match: h => /\bpan\b/.test(h) || h.includes('pan no') || h.includes('panno') },
-        { col: 'MARITAL STATUS', match: h => h.includes('marital') },
-        { col: 'DRA NUMBER / DRA SEAT NUMBER', match: h => h.includes('dra number') || h.includes('seat') || h.includes('drano') },
-        { col: 'DRA PASS', match: h => h.includes('dra') && !h.includes('number') && !h.includes('seat') },
-        { col: 'PCC', match: h => /\bpcc\b/.test(h) },
-        { col: 'DISTANCE FROM HOME', match: h => h.includes('distance') },
-        { col: 'ACCOUNT NUMBER', match: h => h.includes('account number') || h.includes('accountno') || h.includes('account_no') || h.includes('acc no') },
-        { col: 'IFSC CODE', match: h => h.includes('ifsc') }
+        { col: 'FATHERS NAME', match: (h) => h.includes('father') },
+        { col: "MOTHER'S NAME", match: (h) => h.includes('mother') },
+        { col: 'HUSBAND / WIFE NAME', match: (h) => h.includes('husband') || h.includes('wife') || h.includes('spouse') },
+        { col: 'Email address', match: (h, el) => el.type === 'email' || h.includes('email') || h.includes('e-mail') || h.includes('e mail') || h.includes('mail id') || h.includes('mail address') || (el.placeholder || '').includes('@') },
+        { col: 'FULL NAME', match: (h) => h.includes('full name') || h.includes('fullname') || h.includes('full_name') || h.includes('candidate name') || /\bname\b/.test(h) },
+        { col: 'GENDER', match: (h) => h.includes('gender') || /\bsex\b/.test(h) },
+        { col: 'DATE OF BIRTH', match: (h) => h.includes('birth') || /\bdob\b/.test(h) },
+        { col: 'DATE OF JOINING', match: (h) => h.includes('joining') || /\bdoj\b/.test(h) },
+        { col: 'EMERGENCY CONTACT', match: (h) => h.includes('emergency') || h.includes('alternate') },
+        { col: 'MOBILE NO', match: (h) => h.includes('mobile') || h.includes('phone') || h.includes('contact') },
+        { col: 'HIGHEST QUALIFICATION', match: (h) => h.includes('qualification') || h.includes('education') },
+        { col: 'CURRENT ADD PIN CODE', match: (h) => h.includes('current') && h.includes('pin') },
+        { col: 'PERMANENT ADD PIN CODE', match: (h) => h.includes('permanent') && h.includes('pin') },
+        { col: 'EXPERIENCE DOMAIN', match: (h) => h.includes('domain') },
+        { col: 'TOTAL EXPERIENCE', match: (h) => h.includes('experience') && !h.includes('domain') },
+        { col: 'AADHAAR NO', match: (h) => h.includes('aadhaar') || h.includes('aadhar') },
+        { col: 'PAN NO', match: (h) => /\bpan\b/.test(h) || h.includes('pan no') || h.includes('panno') || h.includes('pan_no') },
+        { col: 'MARITAL STATUS', match: (h) => h.includes('marital') },
+        { col: 'DRA NUMBER / DRA SEAT NUMBER', match: (h) => h.includes('dra number') || h.includes('seat') || h.includes('drano') || h.includes('dra_no') },
+        { col: 'DRA PASS', match: (h) => /\bdra\b/.test(h) && !h.includes('number') && !h.includes('seat') },
+        { col: 'PCC', match: (h) => /\bpcc\b/.test(h) || h.includes('police') },
+        { col: 'DISTANCE FROM HOME', match: (h) => h.includes('distance') }
     ];
 
     function getControlHint(el) {
@@ -511,49 +522,74 @@
         const id = (el.id || '').toLowerCase();
         const ph = (el.getAttribute('placeholder') || '').toLowerCase();
         let labelText = '';
+
         if (el.id) {
-            const explicitLabel = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
-            if (explicitLabel) labelText = explicitLabel.textContent.toLowerCase();
+            try {
+                const explicitLabel = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+                if (explicitLabel) labelText = explicitLabel.textContent.toLowerCase();
+            } catch (e) {}
+        }
+        if (!labelText) {
+            const wrappingLabel = el.closest('label');
+            if (wrappingLabel) labelText = wrappingLabel.textContent.toLowerCase();
+        }
+        if (!labelText && el.previousElementSibling) {
+            labelText = (el.previousElementSibling.textContent || '').toLowerCase();
         }
         if (!labelText) {
             const group = el.closest('.form-group, .field, .input-group') || el.parentElement;
             if (group) {
-                const labels = group.querySelectorAll('label');
-                if (labels.length === 1) labelText = labels[0].textContent.toLowerCase();
+                const lbl = group.querySelector('label, .label, .field-label');
+                if (lbl) labelText = (lbl.textContent || '').toLowerCase();
             }
         }
         return `${name} ${id} ${labelText} ${ph}`;
     }
 
-    const mappedControls = new Map();
+    function detectColumn(el) {
+        const hint = getControlHint(el);
+        for (const rule of FIELD_RULES) {
+            if (rule.match(hint, el)) return rule.col;
+        }
+        return null;
+    }
 
     function bindAllControls() {
-        const controls = Array.from(document.querySelectorAll('form input, form select, form textarea'));
+        const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
             if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
-            if (['designationSelect', 'designationOtherInput', 'departmentInput', 'currFullAddress', 'currStateSelect', 'currCitySelect', 'currCityOther', 'permFullAddress', 'permStateSelect', 'permCitySelect', 'permCityOther'].includes(el.id)) continue;
-
-            const hint = getControlHint(el);
-            for (const rule of FIELD_RULES) {
-                if (rule.match(hint)) {
-                    el.setAttribute('name', rule.col);
-                    mappedControls.set(rule.col, el);
-                    break;
-                }
+            if (el.id && EXCLUDED_IDS.has(el.id)) continue;
+            const col = detectColumn(el);
+            if (col) {
+                el.setAttribute('name', col);
             }
         }
     }
 
     bindAllControls();
 
-    const maritalEl = mappedControls.get('MARITAL STATUS');
-    const spouseEl = mappedControls.get('HUSBAND / WIFE NAME');
-    const totalExpEl = mappedControls.get('TOTAL EXPERIENCE');
-    const expDomainEl = mappedControls.get('EXPERIENCE DOMAIN');
+    function getFieldValue(colName) {
+        const controls = Array.from(form.querySelectorAll(`[name="${CSS.escape(colName)}"]`));
+        if (controls.length === 0) return '';
+        if (controls[0].type === 'radio') {
+            const checked = controls.find(r => r.checked);
+            return checked ? checked.value.trim() : '';
+        }
+        return (controls[0].value || '').trim();
+    }
 
+    function getFieldControl(colName) {
+        return form.querySelector(`[name="${CSS.escape(colName)}"]`);
+    }
+
+    // 3. Conditional Auto-NA Rules:
+    // - Marital Status = Single -> Husband / Wife Name = NA
+    // - Total Experience = Fresher -> Experience Domain = NA
+    // - DRA Pass = No -> DRA Number / DRA Seat Number = NA
     function syncMaritalSpouse() {
-        if (!maritalEl || !spouseEl) return;
-        const status = (maritalEl.value || '').trim().toLowerCase();
+        const spouseEl = getFieldControl('HUSBAND / WIFE NAME');
+        if (!spouseEl) return;
+        const status = getFieldValue('MARITAL STATUS').toLowerCase();
         if (status === 'single' || status === 'unmarried') {
             spouseEl.disabled = false;
             spouseEl.readOnly = true;
@@ -572,14 +608,16 @@
     }
 
     function syncExperienceDomain() {
-        if (!totalExpEl || !expDomainEl) return;
-        const exp = (totalExpEl.value || '').trim().toLowerCase();
+        const expDomainEl = getFieldControl('EXPERIENCE DOMAIN');
+        if (!expDomainEl) return;
+        const exp = getFieldValue('TOTAL EXPERIENCE').toLowerCase();
         if (exp === 'fresher') {
             expDomainEl.disabled = false;
             if (expDomainEl.tagName === 'INPUT') {
                 expDomainEl.readOnly = true;
                 expDomainEl.value = 'NA';
                 expDomainEl.style.background = '#e2e8f0';
+                expDomainEl.style.color = '#334155';
             }
         } else if (exp !== '') {
             expDomainEl.disabled = false;
@@ -587,17 +625,86 @@
                 expDomainEl.readOnly = false;
                 if (expDomainEl.value === 'NA') expDomainEl.value = '';
                 expDomainEl.style.background = '#ffffff';
+                expDomainEl.style.color = '#0f172a';
             }
         }
     }
 
-    if (maritalEl) {
-        maritalEl.addEventListener('change', syncMaritalSpouse);
-        syncMaritalSpouse();
+    function syncDraFields() {
+        const draNumEl = getFieldControl('DRA NUMBER / DRA SEAT NUMBER');
+        if (!draNumEl) return;
+        const draStatus = getFieldValue('DRA PASS').toLowerCase();
+        if (draStatus === 'no') {
+            draNumEl.disabled = false;
+            draNumEl.readOnly = true;
+            draNumEl.required = false;
+            draNumEl.value = 'NA';
+            draNumEl.style.background = '#e2e8f0';
+            draNumEl.style.color = '#334155';
+        } else if (draStatus === 'yes' || draStatus === 'appeared') {
+            draNumEl.disabled = false;
+            draNumEl.readOnly = false;
+            draNumEl.required = true;
+            if (draNumEl.value === 'NA') draNumEl.value = '';
+            draNumEl.style.background = '#ffffff';
+            draNumEl.style.color = '#0f172a';
+        } else {
+            draNumEl.disabled = false;
+            draNumEl.readOnly = false;
+            draNumEl.required = false;
+            if (draNumEl.value === 'NA') draNumEl.value = '';
+            draNumEl.style.background = '#ffffff';
+            draNumEl.style.color = '#0f172a';
+        }
     }
-    if (totalExpEl) {
-        totalExpEl.addEventListener('change', syncExperienceDomain);
+
+    form.querySelectorAll('[name="MARITAL STATUS"]').forEach(el => el.addEventListener('change', syncMaritalSpouse));
+    form.querySelectorAll('[name="TOTAL EXPERIENCE"]').forEach(el => el.addEventListener('change', syncExperienceDomain));
+    form.querySelectorAll('[name="DRA PASS"]').forEach(el => el.addEventListener('change', syncDraFields));
+    form.addEventListener('reset', () => setTimeout(() => {
+        syncMaritalSpouse();
         syncExperienceDomain();
+        syncDraFields();
+    }, 0));
+
+    syncMaritalSpouse();
+    syncExperienceDomain();
+    syncDraFields();
+
+    function collectAllFormValues() {
+        const result = {};
+        const controls = Array.from(form.querySelectorAll('input, select, textarea'));
+        for (const el of controls) {
+            if (el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
+            if (el.type === 'radio' && !el.checked) continue;
+
+            const col = (el.getAttribute('name') || '').trim() || detectColumn(el);
+            if (!col) continue;
+
+            let val = (el.value || '').trim();
+            if (col === 'AADHAAR NO') val = val.replace(/\s+/g, '');
+
+            if (val !== '' || result[col] === undefined) {
+                result[col] = val;
+            }
+        }
+
+        // Guaranteed Email fallback: capture any email input or '@' value if 'Email address' is empty
+        if (!result['Email address']) {
+            for (const el of controls) {
+                const v = (el.value || '').trim();
+                if (el.type === 'email' && v) {
+                    result['Email address'] = v;
+                    break;
+                }
+                if (v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+                    result['Email address'] = v;
+                    break;
+                }
+            }
+        }
+
+        return result;
     }
 
     const origFetch = window.fetch.bind(window);
@@ -608,24 +715,24 @@
                 bindAllControls();
                 syncMaritalSpouse();
                 syncExperienceDomain();
-                const payload = JSON.parse(init.body);
+                syncDraFields();
 
-                mappedControls.forEach((el, col) => {
-                    const val = (el.value || '').trim();
-                    if (val !== '') {
-                        payload[col] = col === 'AADHAAR NO' ? val.replace(/\s+/g, '') : val;
-                    }
-                });
+                const existingPayload = JSON.parse(init.body);
+                const freshValues = collectAllFormValues();
+                const merged = Object.assign({}, existingPayload, freshValues);
 
-                if (String(payload['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher' && !payload['EXPERIENCE DOMAIN']) {
-                    payload['EXPERIENCE DOMAIN'] = 'NA';
+                if (String(merged['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher' && !merged['EXPERIENCE DOMAIN']) {
+                    merged['EXPERIENCE DOMAIN'] = 'NA';
                 }
-                const mStatus = String(payload['MARITAL STATUS'] || '').trim().toLowerCase();
+                const mStatus = String(merged['MARITAL STATUS'] || '').trim().toLowerCase();
                 if (mStatus === 'single' || mStatus === 'unmarried') {
-                    payload['HUSBAND / WIFE NAME'] = 'NA';
+                    merged['HUSBAND / WIFE NAME'] = 'NA';
+                }
+                if (String(merged['DRA PASS'] || '').trim().toLowerCase() === 'no') {
+                    merged['DRA NUMBER / DRA SEAT NUMBER'] = 'NA';
                 }
 
-                init = Object.assign({}, init, { body: JSON.stringify(payload) });
+                init = Object.assign({}, init, { body: JSON.stringify(merged) });
             } catch (e) {}
         }
         return origFetch(input, init);
@@ -1056,6 +1163,8 @@
 </script>
 </body>
 </html>
+
+
 
 
 

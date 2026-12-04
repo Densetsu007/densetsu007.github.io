@@ -337,6 +337,115 @@
     }
 })();
 </script>
+<script id="form2-bank-details-controller">
+(function () {
+    function injectBankDetailsSection() {
+        if (document.getElementById('bankDetailsSection')) return;
+
+        const chequeInput = document.querySelector('[name="bankProof"], #bankProof, input[type="file"][id*="bank" i]');
+        const targetForm = (chequeInput && chequeInput.closest('form')) || document.querySelector('form');
+        if (!targetForm) return;
+
+        const bankSection = document.createElement('div');
+        bankSection.id = 'bankDetailsSection';
+        bankSection.style.cssText = 'margin: 18px 0; padding: 18px 20px; background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 10px;';
+        bankSection.innerHTML = `
+            <div style="font-size: 15px; font-weight: 800; color: #0f172a; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.3px;">
+                Bank Account Details
+            </div>
+            <div style="font-size: 12.5px; color: #475569; margin-bottom: 14px;">
+                Enter your active salary bank account details before uploading your Cancelled Cheque / Passbook copy below.
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+                <div>
+                    <label for="f2BankName" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
+                        BANK NAME <span style="color:#dc2626;">*</span>
+                    </label>
+                    <input type="text" id="f2BankName" name="BANK NAME" placeholder="e.g. State Bank of India / HDFC Bank" required
+                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                </div>
+                <div>
+                    <label for="f2AccountHolder" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
+                        ACCOUNT HOLDER NAME <span style="color:#dc2626;">*</span>
+                    </label>
+                    <input type="text" id="f2AccountHolder" name="ACCOUNT HOLDER NAME" placeholder="Full Name as per Bank Passbook" required
+                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                </div>
+                <div>
+                    <label for="f2AccountNumber" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
+                        ACCOUNT NUMBER <span style="color:#dc2626;">*</span>
+                    </label>
+                    <input type="text" id="f2AccountNumber" name="ACCOUNT NUMBER" inputmode="numeric" placeholder="Enter Bank Account Number" required
+                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff;">
+                </div>
+                <div>
+                    <label for="f2IfscCode" style="display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;">
+                        IFSC CODE <span style="color:#dc2626;">*</span>
+                    </label>
+                    <input type="text" id="f2IfscCode" name="IFSC CODE" maxlength="11" placeholder="e.g. SBIN0001234" required
+                        style="width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:13.5px; background:#ffffff; text-transform:uppercase;">
+                </div>
+            </div>
+        `;
+
+        if (chequeInput) {
+            const chequeWrapper = chequeInput.closest('.form-group, .doc-group, .doc-card, .field, .upload-item') || chequeInput.parentElement;
+            if (chequeWrapper && chequeWrapper.parentNode) {
+                chequeWrapper.parentNode.insertBefore(bankSection, chequeWrapper);
+            } else {
+                targetForm.insertBefore(bankSection, targetForm.firstChild);
+            }
+        } else {
+            targetForm.insertBefore(bankSection, targetForm.firstChild);
+        }
+
+        const ifscEl = document.getElementById('f2IfscCode');
+        if (ifscEl) {
+            ifscEl.addEventListener('input', () => {
+                ifscEl.value = ifscEl.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', injectBankDetailsSection);
+    } else {
+        injectBankDetailsSection();
+    }
+
+    // Ensure all 4 bank fields are validated and appended to FormData on /api/form2/upload/
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+        const url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (url.includes('/api/form2/upload/') && init && init.body instanceof FormData) {
+            const bankName = (document.getElementById('f2BankName')?.value || '').trim();
+            const holderName = (document.getElementById('f2AccountHolder')?.value || '').trim();
+            const accNum = (document.getElementById('f2AccountNumber')?.value || '').trim();
+            const ifscCode = (document.getElementById('f2IfscCode')?.value || '').trim().toUpperCase();
+
+            if (!bankName || !holderName || !accNum || !ifscCode) {
+                return Promise.resolve(new Response(JSON.stringify({
+                    success: false,
+                    message: 'Please fill in all Bank Account Details (Bank Name, Account Holder Name, Account Number, and IFSC Code).'
+                }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+            }
+
+            if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+                return Promise.resolve(new Response(JSON.stringify({
+                    success: false,
+                    message: 'Please enter a valid 11-character IFSC Code (e.g., SBIN0001234).'
+                }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+            }
+
+            init.body.set('BANK NAME', bankName);
+            init.body.set('ACCOUNT HOLDER NAME', holderName);
+            init.body.set('ACCOUNT NUMBER', accNum);
+            init.body.set('IFSC CODE', ifscCode);
+        }
+        return origFetch(input, init);
+    };
+})();
+</script>
 <script id="gh-tunnel-router">
 (function () {
     const origFetch = window.fetch.bind(window);
@@ -425,6 +534,7 @@
 </script>
 </body>
 </html>
+
 
 
 
