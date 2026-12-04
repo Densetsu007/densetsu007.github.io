@@ -477,36 +477,85 @@
 </script>
 <script id="form1-fields-fix">
 (function () {
-    function findControl(keywords) {
-        const controls = Array.from(document.querySelectorAll('input, select, textarea'));
-        for (const el of controls) {
-            if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button') continue;
-            const name = (el.getAttribute('name') || '').toLowerCase();
-            const id = (el.id || '').toLowerCase();
-            const ph = (el.getAttribute('placeholder') || '').toLowerCase();
-            const label = el.closest('div') ? (el.closest('div').querySelector('label')?.textContent || '').toLowerCase() : '';
-            const hay = `${name} ${id} ${ph} ${label}`;
-            if (keywords.some(kw => hay.includes(kw))) return el;
+    const FIELD_RULES = [
+        { col: 'FATHERS NAME', match: h => h.includes('father') },
+        { col: "MOTHER'S NAME", match: h => h.includes('mother') },
+        { col: 'HUSBAND / WIFE NAME', match: h => h.includes('husband') || h.includes('wife') || h.includes('spouse') },
+        { col: 'ACCOUNT HOLDER NAME', match: h => h.includes('holder') },
+        { col: 'BANK NAME', match: h => h.includes('bank name') || h.includes('bankname') || h.includes('bank_name') },
+        { col: 'FULL NAME', match: h => h.includes('full name') || h.includes('fullname') || h.includes('full_name') || h.includes('candidate name') || /\bname\b/.test(h) },
+        { col: 'GENDER', match: h => h.includes('gender') || h.includes('sex') },
+        { col: 'DATE OF BIRTH', match: h => h.includes('birth') || h.includes('dob') },
+        { col: 'DATE OF JOINING', match: h => h.includes('joining') || h.includes('doj') },
+        { col: 'MOBILE NO', match: h => (h.includes('mobile') || h.includes('phone')) && !h.includes('emergency') },
+        { col: 'EMERGENCY CONTACT', match: h => h.includes('emergency') },
+        { col: 'Email address', match: h => h.includes('email') || h.includes('e-mail') },
+        { col: 'HIGHEST QUALIFICATION', match: h => h.includes('qualification') || h.includes('education') },
+        { col: 'CURRENT ADD PIN CODE', match: h => h.includes('current') && h.includes('pin') },
+        { col: 'PERMANENT ADD PIN CODE', match: h => h.includes('permanent') && h.includes('pin') },
+        { col: 'EXPERIENCE DOMAIN', match: h => h.includes('domain') },
+        { col: 'TOTAL EXPERIENCE', match: h => h.includes('experience') && !h.includes('domain') },
+        { col: 'AADHAAR NO', match: h => h.includes('aadhaar') || h.includes('aadhar') },
+        { col: 'PAN NO', match: h => /\bpan\b/.test(h) || h.includes('pan no') || h.includes('panno') },
+        { col: 'MARITAL STATUS', match: h => h.includes('marital') },
+        { col: 'DRA NUMBER / DRA SEAT NUMBER', match: h => h.includes('dra number') || h.includes('seat') || h.includes('drano') },
+        { col: 'DRA PASS', match: h => h.includes('dra') && !h.includes('number') && !h.includes('seat') },
+        { col: 'PCC', match: h => /\bpcc\b/.test(h) },
+        { col: 'DISTANCE FROM HOME', match: h => h.includes('distance') },
+        { col: 'ACCOUNT NUMBER', match: h => h.includes('account number') || h.includes('accountno') || h.includes('account_no') || h.includes('acc no') },
+        { col: 'IFSC CODE', match: h => h.includes('ifsc') }
+    ];
+
+    function getControlHint(el) {
+        const name = (el.getAttribute('name') || '').toLowerCase();
+        const id = (el.id || '').toLowerCase();
+        const ph = (el.getAttribute('placeholder') || '').toLowerCase();
+        let labelText = '';
+        if (el.id) {
+            const explicitLabel = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+            if (explicitLabel) labelText = explicitLabel.textContent.toLowerCase();
         }
-        return null;
+        if (!labelText) {
+            const group = el.closest('.form-group, .field, .input-group') || el.parentElement;
+            if (group) {
+                const labels = group.querySelectorAll('label');
+                if (labels.length === 1) labelText = labels[0].textContent.toLowerCase();
+            }
+        }
+        return `${name} ${id} ${labelText} ${ph}`;
     }
 
-    const maritalEl = findControl(['marital']);
-    const spouseEl  = findControl(['husband', 'wife', 'spouse']);
-    const totalExpEl = findControl(['total experience', 'total_experience', 'totalexp']);
-    const expDomainEl = findControl(['experience domain', 'experience_domain', 'expdomain', 'domain']);
-    const aadhaarEl = findControl(['aadhaar', 'aadhar']);
+    const mappedControls = new Map();
 
-    // Ensure exact canonical name attributes exist
-    if (spouseEl && !spouseEl.getAttribute('name')) spouseEl.setAttribute('name', 'HUSBAND / WIFE NAME');
-    if (expDomainEl && !expDomainEl.getAttribute('name')) expDomainEl.setAttribute('name', 'EXPERIENCE DOMAIN');
-    if (aadhaarEl) aadhaarEl.setAttribute('name', 'AADHAAR NO');
+    function bindAllControls() {
+        const controls = Array.from(document.querySelectorAll('form input, form select, form textarea'));
+        for (const el of controls) {
+            if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
+            if (['designationSelect', 'designationOtherInput', 'departmentInput', 'currFullAddress', 'currStateSelect', 'currCitySelect', 'currCityOther', 'permFullAddress', 'permStateSelect', 'permCitySelect', 'permCityOther'].includes(el.id)) continue;
+
+            const hint = getControlHint(el);
+            for (const rule of FIELD_RULES) {
+                if (rule.match(hint)) {
+                    el.setAttribute('name', rule.col);
+                    mappedControls.set(rule.col, el);
+                    break;
+                }
+            }
+        }
+    }
+
+    bindAllControls();
+
+    const maritalEl = mappedControls.get('MARITAL STATUS');
+    const spouseEl = mappedControls.get('HUSBAND / WIFE NAME');
+    const totalExpEl = mappedControls.get('TOTAL EXPERIENCE');
+    const expDomainEl = mappedControls.get('EXPERIENCE DOMAIN');
 
     function syncMaritalSpouse() {
         if (!maritalEl || !spouseEl) return;
         const status = (maritalEl.value || '').trim().toLowerCase();
         if (status === 'single' || status === 'unmarried') {
-            spouseEl.disabled = false; // Must NOT be disabled so FormData includes it
+            spouseEl.disabled = false;
             spouseEl.readOnly = true;
             spouseEl.required = false;
             spouseEl.value = 'NA';
@@ -526,7 +575,7 @@
         if (!totalExpEl || !expDomainEl) return;
         const exp = (totalExpEl.value || '').trim().toLowerCase();
         if (exp === 'fresher') {
-            expDomainEl.disabled = false; // Keep enabled so FormData includes NA
+            expDomainEl.disabled = false;
             if (expDomainEl.tagName === 'INPUT') {
                 expDomainEl.readOnly = true;
                 expDomainEl.value = 'NA';
@@ -551,46 +600,29 @@
         syncExperienceDomain();
     }
 
-    // Intercept /api/form1 POST body to guarantee canonical keys & values before sending
     const origFetch = window.fetch.bind(window);
     window.fetch = function (input, init) {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
         if (url.includes('/api/form1') && init && typeof init.body === 'string') {
             try {
+                bindAllControls();
                 syncMaritalSpouse();
                 syncExperienceDomain();
                 const payload = JSON.parse(init.body);
 
-                // Normalize case-insensitive keys into exact viewer column names
-                const keyMap = {
-                    'aadhaar no': 'AADHAAR NO',
-                    'aadhaar number': 'AADHAAR NO',
-                    'aadhar no': 'AADHAAR NO',
-                    'experience domain': 'EXPERIENCE DOMAIN',
-                    'husband / wife name': 'HUSBAND / WIFE NAME',
-                    'spouse name': 'HUSBAND / WIFE NAME'
-                };
-                Object.keys(payload).forEach(k => {
-                    const canon = keyMap[k.trim().toLowerCase()];
-                    if (canon && !payload[canon] && payload[k]) {
-                        payload[canon] = payload[k];
+                mappedControls.forEach((el, col) => {
+                    const val = (el.value || '').trim();
+                    if (val !== '') {
+                        payload[col] = col === 'AADHAAR NO' ? val.replace(/\s+/g, '') : val;
                     }
                 });
 
-                if (aadhaarEl && aadhaarEl.value.trim()) {
-                    payload['AADHAAR NO'] = aadhaarEl.value.replace(/\s+/g, '').trim();
-                }
-                if (expDomainEl && expDomainEl.value.trim()) {
-                    payload['EXPERIENCE DOMAIN'] = expDomainEl.value.trim();
-                } else if (String(payload['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher') {
+                if (String(payload['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher' && !payload['EXPERIENCE DOMAIN']) {
                     payload['EXPERIENCE DOMAIN'] = 'NA';
                 }
-
                 const mStatus = String(payload['MARITAL STATUS'] || '').trim().toLowerCase();
                 if (mStatus === 'single' || mStatus === 'unmarried') {
                     payload['HUSBAND / WIFE NAME'] = 'NA';
-                } else if (spouseEl && spouseEl.value.trim()) {
-                    payload['HUSBAND / WIFE NAME'] = spouseEl.value.trim();
                 }
 
                 init = Object.assign({}, init, { body: JSON.stringify(payload) });
@@ -1024,6 +1056,7 @@
 </script>
 </body>
 </html>
+
 
 
 
