@@ -36,9 +36,9 @@
         }
         .badge {
             display: inline-block;
-            background: rgba(245, 158, 11, 0.2);
+            background: rgba(245, 158, 11, 0.22);
             color: #fcd34d;
-            border: 1px solid rgba(245, 158, 11, 0.4);
+            border: 1px solid rgba(245, 158, 11, 0.45);
             padding: 4px 11px;
             border-radius: 999px;
             font-size: 11.5px;
@@ -88,6 +88,7 @@
             font-size: 15px;
             font-weight: 600;
             letter-spacing: 0.5px;
+            background: #ffffff;
         }
         .lookup-row input:focus {
             outline: none;
@@ -109,7 +110,6 @@
         .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
 
         .candidate-banner {
-            display: none;
             background: #eff6ff;
             border: 1.5px solid #93c5fd;
             border-radius: 10px;
@@ -120,7 +120,6 @@
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 10px;
-            margin-bottom: 12px;
         }
         .cand-item span {
             display: block;
@@ -133,12 +132,16 @@
             font-size: 14px;
             color: #0f172a;
         }
+        .docs-pills-wrap {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px dashed #bfdbfe;
+        }
         .docs-pills {
             display: flex;
             flex-wrap: wrap;
             gap: 6px;
-            padding-top: 10px;
-            border-top: 1px dashed #bfdbfe;
+            margin-top: 6px;
         }
         .doc-pill {
             font-size: 11.5px;
@@ -167,95 +170,65 @@
             margin: 0 0 16px;
         }
 
-        .doc-slot-card {
-            background: #f8fafc;
+        /* Identical Card Styling for All Document Cards & Bank Account Details Card */
+        .doc-card {
+            background: #ffffff;
             border: 1.5px solid #e2e8f0;
             border-radius: 10px;
-            padding: 15px 18px;
+            padding: 16px 18px;
             margin-bottom: 14px;
-            transition: border-color 0.15s ease, background 0.15s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
-        .doc-slot-card.active {
-            background: #ffffff;
-            border-color: #93c5fd;
-            box-shadow: 0 3px 10px rgba(37, 99, 235, 0.06);
+        .doc-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
         }
-        .slot-header {
+        .doc-card-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
-            margin-bottom: 10px;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
         }
-        .slot-title {
-            font-size: 13px;
-            font-weight: 800;
-            color: #1e293b;
+        .doc-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .tag {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 9px;
+            border-radius: 999px;
             text-transform: uppercase;
             letter-spacing: 0.3px;
         }
-        .slot-tag {
-            font-size: 11px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 999px;
-        }
-        .slot-tag.req { background: #fee2e2; color: #991b1b; }
-        .slot-tag.opt { background: #e2e8f0; color: #475569; }
+        .tag-req { background: #fee2e2; color: #991b1b; }
+        .tag-opt { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+        .tag-done { background: #dcfce7; color: #065f46; border: 1px solid #86efac; }
 
-        .slot-grid {
-            display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            gap: 12px;
-            align-items: start;
+        .doc-desc {
+            font-size: 12.5px;
+            color: #64748b;
+            margin-bottom: 10px;
+            line-height: 1.45;
         }
-        @media (max-width: 680px) {
-            .slot-grid { grid-template-columns: 1fr; }
-        }
-
-        .slot-grid label {
-            display: block;
-            font-size: 11.5px;
-            font-weight: 700;
-            color: #475569;
-            margin-bottom: 5px;
-            text-transform: uppercase;
-        }
-        .slot-grid select,
-        .slot-grid input[type="file"] {
+        .doc-card input[type="file"] {
             width: 100%;
             padding: 9px 11px;
             border: 1.5px solid #cbd5e1;
             border-radius: 8px;
             font-size: 13.5px;
-            background: #ffffff;
+            background: #f8fafc;
             color: #0f172a;
         }
-        .slot-grid input[type="file"]:disabled {
-            background: #f1f5f9;
-            color: #94a3b8;
-            cursor: not-allowed;
-        }
-        .slot-hint {
-            margin-top: 6px;
-            font-size: 12px;
-            color: #475569;
-            min-height: 16px;
-        }
 
-        /* Conditional Bank Details Card (Shown ONLY when bankProof is selected) */
-        #bankDetailsSection {
-            display: none;
-            background: #f8fafc;
-            border: 1.5px solid #cbd5e1;
-            border-radius: 10px;
-            padding: 18px 20px;
-            margin: 18px 0;
-        }
         .bank-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
             gap: 14px;
+            margin-top: 10px;
         }
         .bank-grid label {
             display: block;
@@ -316,6 +289,12 @@
             border: 2px solid #059669;
             color: #065f46;
         }
+        .msg-box.info {
+            display: block;
+            background: #eff6ff;
+            border: 2px solid #2563eb;
+            color: #1e3a8a;
+        }
     </style>
 </head>
 <body>
@@ -323,11 +302,11 @@
 <div class="container">
     <div class="header">
         <div class="header-top-row">
-            <span class="badge">Form 3 • Correction & Pending Upload</span>
+            <span class="badge">Form 3 • Pending / Re-upload Documents</span>
             <a href="index.html" class="back-link">← Back to Onboarding Portal</a>
         </div>
         <h1>Re-upload Incorrect or Pending Documents</h1>
-        <p>If any document was uploaded incorrectly in Form 2 or left pending, select up to 5 documents below to upload and replace them.</p>
+        <p>Same layout as Form 2 — choose only the document(s) you want to upload or replace, and update bank details at the bottom if needed.</p>
     </div>
 
     <div class="content">
@@ -341,54 +320,60 @@
             <div id="lookupMsg" class="msg-box"></div>
         </div>
 
-        <!-- Step 2: Candidate Summary & 5 Document Slots -->
+        <!-- Step 2: Candidate Profile & Document Cards -->
         <div id="uploadSection" style="display:none;">
-            <div id="candidateBanner" class="candidate-banner" style="display:block;">
+            <div class="candidate-banner">
                 <div class="cand-grid">
                     <div class="cand-item"><span>Candidate Name</span><strong id="candName">-</strong></div>
                     <div class="cand-item"><span>Candidate ID</span><strong id="candId">-</strong></div>
                     <div class="cand-item"><span>Designation / Dept</span><strong id="candRole">-</strong></div>
                     <div class="cand-item"><span>Documents Status</span><strong id="candStatus">-</strong></div>
                 </div>
-                <div style="font-size:11.5px;font-weight:700;color:#1e3a8a;margin-bottom:6px;">Currently Uploaded Documents on File:</div>
-                <div id="uploadedPills" class="docs-pills"></div>
+                <div id="uploadedPillsWrap" class="docs-pills-wrap" style="display:none;">
+                    <div style="font-size:11.5px;font-weight:700;color:#1e3a8a;">Currently Uploaded Documents on File:</div>
+                    <div id="uploadedPills" class="docs-pills"></div>
+                </div>
             </div>
 
-            <form id="form3UploadForm" novalidate>
-                <h2 class="section-heading">Select Documents to Upload / Replace (Up to 5)</h2>
-                <p class="section-sub">Choose a document type in Document 1 (and optionally Documents 2–5). Already-chosen documents are automatically removed from the remaining dropdowns.</p>
+            <form id="docsForm" novalidate>
+                <h2 class="section-heading">Upload Pending or Replacement Documents</h2>
+                <p class="section-sub">All fields are optional—only select files for the specific documents you need to add or replace.</p>
 
-                <div id="slotsContainer"></div>
+                <div id="docCardsContainer"></div>
 
-                <!-- Shown ONLY when "Bank Passbook / Cancelled Cheque" is selected in any slot -->
-                <div id="bankDetailsSection">
-                    <div style="font-size:14.5px;font-weight:800;color:#0f172a;margin-bottom:4px;">
-                        Bank Account Details <span style="color:#dc2626;">*</span>
+                <!-- Bank Account Details (Same Card Style, Placed Directly Above Cancelled Cheque at the Very Bottom) -->
+                <div class="doc-card" id="bankDetailsCard">
+                    <div class="doc-card-header">
+                        <div class="doc-title">Bank Account Details <span id="bankReqStar" style="color:#dc2626;">*</span></div>
+                        <span id="bankTag" class="tag tag-req">Required</span>
                     </div>
-                    <div style="font-size:12.5px;color:#475569;margin-bottom:14px;">
-                        Since you selected <b>Bank Passbook / Cancelled Cheque</b>, please confirm or update your salary bank account details below.
+                    <div class="doc-desc" id="bankDesc">
+                        Enter your active salary bank account details and upload your Bank Passbook / Cancelled Cheque right below.
                     </div>
                     <div class="bank-grid">
                         <div>
-                            <label for="f3BankName">BANK NAME <span style="color:#dc2626;">*</span></label>
-                            <input type="text" id="f3BankName" placeholder="e.g. State Bank of India / HDFC Bank">
+                            <label for="bankNameInput">BANK NAME <span class="bank-star" style="color:#dc2626;">*</span></label>
+                            <input type="text" id="bankNameInput" name="BANK NAME" placeholder="e.g. State Bank of India / HDFC Bank">
                         </div>
                         <div>
-                            <label for="f3AccountHolder">ACCOUNT HOLDER NAME <span style="color:#dc2626;">*</span></label>
-                            <input type="text" id="f3AccountHolder" placeholder="Full Name as per Bank Passbook">
+                            <label for="accountHolderInput">ACCOUNT HOLDER NAME <span class="bank-star" style="color:#dc2626;">*</span></label>
+                            <input type="text" id="accountHolderInput" name="ACCOUNT HOLDER NAME" placeholder="Full Name as per Bank Passbook">
                         </div>
                         <div>
-                            <label for="f3AccountNumber">ACCOUNT NUMBER <span style="color:#dc2626;">*</span></label>
-                            <input type="text" id="f3AccountNumber" inputmode="numeric" placeholder="Enter Bank Account Number">
+                            <label for="accountNumberInput">ACCOUNT NUMBER <span class="bank-star" style="color:#dc2626;">*</span></label>
+                            <input type="text" id="accountNumberInput" name="ACCOUNT NUMBER" inputmode="numeric" placeholder="Enter Bank Account Number">
                         </div>
                         <div>
-                            <label for="f3IfscCode">IFSC CODE <span style="color:#dc2626;">*</span></label>
-                            <input type="text" id="f3IfscCode" maxlength="11" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;">
+                            <label for="ifscCodeInput">IFSC CODE <span class="bank-star" style="color:#dc2626;">*</span></label>
+                            <input type="text" id="ifscCodeInput" name="IFSC CODE" maxlength="11" placeholder="e.g. SBIN0001234" style="text-transform:uppercase;">
                         </div>
                     </div>
                 </div>
 
-                <button type="submit" id="submitBtn" class="submit-btn">Upload & Replace Selected Document(s)</button>
+                <!-- Cancelled Cheque / Passbook Card (Very Last Item Before Submit) -->
+                <div id="bankProofCardContainer"></div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">Upload & Replace Selected Documents</button>
                 <div id="submitMsg" class="msg-box"></div>
             </form>
         </div>
@@ -397,41 +382,48 @@
 
 <script>
 (function () {
-    const DOC_OPTIONS = [
-        { key: 'passportPhoto', label: 'Passport Size Photograph' },
-        { key: 'aadhaarFront', label: 'Aadhaar Card (Front)' },
-        { key: 'aadhaarBack', label: 'Aadhaar Card (Back)' },
-        { key: 'panCard', label: 'PAN Card' },
-        { key: 'qualificationMarksheet', label: 'Highest Qualification Marksheet / Certificate' },
-        { key: 'bankProof', label: 'Bank Passbook / Cancelled Cheque' },
-        { key: 'resumeCv', label: 'Updated Resume / CV' },
-        { key: 'experienceProof', label: 'Experience / Relieving Letter' },
-        { key: 'bankStatement3Months', label: 'Last 3 Months Bank Statement' },
-        { key: 'draProof', label: 'DRA Certificate / Admit Card' },
-        { key: 'pccProof', label: 'PCC Certificate / Receipt' }
+    const FORM_MODE = 'form3'; // 'form2' or 'form3'
+
+    const MAIN_DOC_DEFS = [
+        { key: 'passportPhoto', title: '1. Passport Size Photograph', desc: 'Clear recent passport size photo (JPG / PNG / PDF).', baseReq: true },
+        { key: 'aadhaarFront', title: '2. Aadhaar Card (Front)', desc: 'Front side showing Photo, Name, DOB, and Aadhaar Number.', baseReq: true },
+        { key: 'aadhaarBack', title: '3. Aadhaar Card (Back)', desc: 'Back side showing full residential address.', baseReq: true },
+        { key: 'panCard', title: '4. PAN Card', desc: 'Clear copy of Permanent Account Number (PAN) card.', baseReq: true },
+        { key: 'qualificationMarksheet', title: '5. Highest Qualification Marksheet / Certificate', desc: 'Passing certificate or final marksheet of your highest qualification.', baseReq: true },
+        { key: 'resumeCv', title: '6. Updated Resume / CV', desc: 'Latest updated CV / Resume (PDF or DOC/DOCX).', baseReq: true },
+        { key: 'experienceProof', title: '7. Experience / Relieving Letter', desc: 'Mandatory if you have prior work experience; optional for Freshers.', condKey: 'hasExperience' },
+        { key: 'bankStatement3Months', title: '8. Last 3 Months Bank Statement', desc: 'Mandatory if you have prior work experience; optional for Freshers.', condKey: 'hasExperience' },
+        { key: 'draProof', title: '9. DRA Certificate / Admit Card', desc: 'Mandatory if DRA Pass is Yes or Appeared.', condKey: 'needsDraDoc' },
+        { key: 'pccProof', title: '10. PCC Certificate / Receipt', desc: 'Mandatory if PCC is Yes or In Process.', condKey: 'needsPccDoc' }
     ];
 
-    const SLOT_COUNT = 5;
+    const BANK_PROOF_DEF = {
+        key: 'bankProof',
+        title: '11. Bank Passbook / Cancelled Cheque',
+        desc: 'Front page of Bank Passbook or Cancelled Cheque clearly showing Account Number & IFSC Code.',
+        baseReq: true
+    };
+
     let candidateData = null;
 
     const mobileInput = document.getElementById('mobileInput');
     const lookupBtn = document.getElementById('lookupBtn');
     const lookupMsg = document.getElementById('lookupMsg');
     const uploadSection = document.getElementById('uploadSection');
-    const slotsContainer = document.getElementById('slotsContainer');
-    const bankDetailsSection = document.getElementById('bankDetailsSection');
-    const form3UploadForm = document.getElementById('form3UploadForm');
+    const docCardsContainer = document.getElementById('docCardsContainer');
+    const bankProofCardContainer = document.getElementById('bankProofCardContainer');
+    const docsForm = document.getElementById('docsForm');
     const submitBtn = document.getElementById('submitBtn');
     const submitMsg = document.getElementById('submitMsg');
 
-    const f3BankName = document.getElementById('f3BankName');
-    const f3AccountHolder = document.getElementById('f3AccountHolder');
-    const f3AccountNumber = document.getElementById('f3AccountNumber');
-    const f3IfscCode = document.getElementById('f3IfscCode');
+    const bankNameInput = document.getElementById('bankNameInput');
+    const accountHolderInput = document.getElementById('accountHolderInput');
+    const accountNumberInput = document.getElementById('accountNumberInput');
+    const ifscCodeInput = document.getElementById('ifscCodeInput');
 
-    if (f3IfscCode) {
-        f3IfscCode.addEventListener('input', () => {
-            f3IfscCode.value = f3IfscCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (ifscCodeInput) {
+        ifscCodeInput.addEventListener('input', () => {
+            ifscCodeInput.value = ifscCodeInput.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
         });
     }
 
@@ -447,148 +439,112 @@
         el.style.display = 'none';
     }
 
-    function renderUploadedPills(uploadedDocs) {
-        const pillsEl = document.getElementById('uploadedPills');
-        const keys = Object.keys(uploadedDocs || {});
-        if (keys.length === 0) {
-            pillsEl.innerHTML = '<span class="doc-pill none">No documents uploaded yet</span>';
-            return;
-        }
-        pillsEl.innerHTML = keys.map(k => {
-            const doc = uploadedDocs[k];
-            const found = DOC_OPTIONS.find(o => o.key === k);
-            const name = found ? found.label : (doc.label || k);
-            return `<span class="doc-pill">✓ ${name}</span>`;
-        }).join('');
+    function isDocRequiredInForm2(def, cand) {
+        if (def.baseReq) return true;
+        if (def.condKey && cand && cand[def.condKey]) return true;
+        return false;
     }
 
-    // Build the 5 document slots once
-    function buildSlotsUI() {
-        slotsContainer.innerHTML = '';
-        for (let i = 0; i < SLOT_COUNT; i++) {
-            const slotNum = i + 1;
-            const card = document.createElement('div');
-            card.className = 'doc-slot-card';
-            card.id = `docSlotCard_${i}`;
-            card.innerHTML = `
-                <div class="slot-header">
-                    <span class="slot-title">Document ${slotNum}</span>
-                    <span class="slot-tag ${i === 0 ? 'req' : 'opt'}">${i === 0 ? 'Required (At least 1)' : 'Optional'}</span>
-                </div>
-                <div class="slot-grid">
-                    <div>
-                        <label for="docSelect_${i}">Select Document ${slotNum}</label>
-                        <select id="docSelect_${i}"></select>
-                        <div class="slot-hint" id="slotHint_${i}"></div>
+    function buildDocCardHtml(def, cand) {
+        const uploadedDocs = (cand && cand.uploadedDocs) || {};
+        const existingDoc = uploadedDocs[def.key];
+
+        if (FORM_MODE === 'form2') {
+            const req = isDocRequiredInForm2(def, cand);
+            const tagHtml = req
+                ? '<span class="tag tag-req">Required</span>'
+                : '<span class="tag tag-opt">Optional</span>';
+            const starHtml = req ? '<span style="color:#dc2626;">*</span>' : '';
+            return `
+                <div class="doc-card">
+                    <div class="doc-card-header">
+                        <div class="doc-title">${def.title} ${starHtml}</div>
+                        ${tagHtml}
                     </div>
-                    <div>
-                        <label for="docFile_${i}">Choose Corrected File (PDF / JPG / PNG)</label>
-                        <input type="file" id="docFile_${i}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" disabled>
-                    </div>
+                    <div class="doc-desc">${def.desc}</div>
+                    <input type="file" id="file_${def.key}" name="${def.key}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" ${req ? 'required' : ''}>
                 </div>
             `;
-            slotsContainer.appendChild(card);
-
-            const selectEl = document.getElementById(`docSelect_${i}`);
-            selectEl.addEventListener('change', () => syncAllDropdowns());
-        }
-    }
-
-    // Remove selected documents from all other dropdowns (Doc 1 -> Doc 5)
-    function syncAllDropdowns() {
-        const selects = [];
-        for (let i = 0; i < SLOT_COUNT; i++) {
-            selects.push(document.getElementById(`docSelect_${i}`));
-        }
-
-        const currentSelections = selects.map(s => (s ? s.value : ''));
-        const uploadedDocs = (candidateData && candidateData.uploadedDocs) || {};
-
-        for (let i = 0; i < SLOT_COUNT; i++) {
-            const sel = selects[i];
-            const fileInp = document.getElementById(`docFile_${i}`);
-            const hintEl = document.getElementById(`slotHint_${i}`);
-            const cardEl = document.getElementById(`docSlotCard_${i}`);
-            if (!sel) continue;
-
-            const myVal = currentSelections[i];
-            const excludedByOthers = new Set();
-            for (let j = 0; j < SLOT_COUNT; j++) {
-                if (j !== i && currentSelections[j]) {
-                    excludedByOthers.add(currentSelections[j]);
-                }
-            }
-
-            // Rebuild options: exclude anything already picked in other dropdowns
-            sel.innerHTML = '';
-            const defaultOpt = document.createElement('option');
-            defaultOpt.value = '';
-            defaultOpt.textContent = i === 0
-                ? '-- Select Document 1 (Required) --'
-                : `-- Select Document ${i + 1} (Optional) --`;
-            sel.appendChild(defaultOpt);
-
-            DOC_OPTIONS.forEach(item => {
-                if (excludedByOthers.has(item.key)) return;
-                const opt = document.createElement('option');
-                opt.value = item.key;
-                const alreadyExists = Boolean(uploadedDocs[item.key]);
-                opt.textContent = alreadyExists
-                    ? `${item.label} (Replace Existing)`
-                    : `${item.label} (Pending)`;
-                sel.appendChild(opt);
-            });
-
-            sel.value = excludedByOthers.has(myVal) ? '' : myVal;
-
-            if (sel.value) {
-                cardEl.classList.add('active');
-                fileInp.disabled = false;
-                fileInp.required = true;
-                fileInp.name = sel.value;
-
-                if (uploadedDocs[sel.value]) {
-                    hintEl.innerHTML = `<span style="color:#b45309;font-weight:600;">Current file: ${uploadedDocs[sel.value].filename}</span> — uploading will replace it.`;
-                } else {
-                    hintEl.innerHTML = `<span style="color:#059669;font-weight:600;">Status: Pending</span> — upload your file on the right.`;
-                }
-            } else {
-                cardEl.classList.remove('active');
-                fileInp.disabled = true;
-                fileInp.required = false;
-                fileInp.value = '';
-                fileInp.removeAttribute('name');
-                hintEl.textContent = '';
-            }
-        }
-
-        // Show Bank Account Details ONLY if "bankProof" is selected in at least one dropdown
-        const finalSelections = selects.map(s => (s ? s.value : ''));
-        const needsBankDetails = finalSelections.includes('bankProof');
-        syncBankDetailsVisibility(needsBankDetails);
-    }
-
-    function syncBankDetailsVisibility(show) {
-        const bankInputs = [f3BankName, f3AccountHolder, f3AccountNumber, f3IfscCode];
-        if (show) {
-            bankDetailsSection.style.display = 'block';
-            const savedBank = (candidateData && candidateData.bankDetails) || {};
-            if (!f3BankName.value && savedBank.bankName) f3BankName.value = savedBank.bankName;
-            if (!f3AccountHolder.value && savedBank.accountHolderName) f3AccountHolder.value = savedBank.accountHolderName;
-            if (!f3AccountNumber.value && savedBank.accountNumber) f3AccountNumber.value = savedBank.accountNumber;
-            if (!f3IfscCode.value && savedBank.ifscCode) f3IfscCode.value = savedBank.ifscCode;
-
-            bankInputs.forEach(inp => {
-                inp.disabled = false;
-                inp.required = true;
-            });
         } else {
-            bankDetailsSection.style.display = 'none';
-            bankInputs.forEach(inp => {
-                inp.disabled = true;
-                inp.required = false;
-            });
+            // FORM 3: Every document is optional; shows current uploaded file status if already present
+            const statusTag = existingDoc
+                ? `<span class="tag tag-done">✓ Uploaded (${existingDoc.filename})</span>`
+                : `<span class="tag tag-opt">Pending / Optional</span>`;
+            const extraNote = existingDoc
+                ? `<span style="color:#047857;font-weight:600;">Already on file: ${existingDoc.filename}.</span> Choose a new file below only if you want to replace it.`
+                : def.desc;
+            return `
+                <div class="doc-card">
+                    <div class="doc-card-header">
+                        <div class="doc-title">${def.title}</div>
+                        ${statusTag}
+                    </div>
+                    <div class="doc-desc">${extraNote}</div>
+                    <input type="file" id="file_${def.key}" name="${def.key}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx">
+                </div>
+            `;
         }
+    }
+
+    function renderCandidateForm(cand) {
+        document.getElementById('candName').textContent = cand.fullName || '-';
+        document.getElementById('candId').textContent = cand.id || '-';
+        const roleText = [cand.designation, cand.department].filter(Boolean).join(' • ');
+        document.getElementById('candRole').textContent = roleText || '-';
+        document.getElementById('candStatus').textContent = cand.documentsStatus || 'Pending';
+
+        // Show uploaded document pills in Form 3
+        const pillsWrap = document.getElementById('uploadedPillsWrap');
+        const pillsEl = document.getElementById('uploadedPills');
+        if (FORM_MODE === 'form3') {
+            pillsWrap.style.display = 'block';
+            const uploadedDocs = cand.uploadedDocs || {};
+            const keys = Object.keys(uploadedDocs);
+            if (keys.length === 0) {
+                pillsEl.innerHTML = '<span class="doc-pill none">No documents uploaded yet</span>';
+            } else {
+                const allDefs = [...MAIN_DOC_DEFS, BANK_PROOF_DEF];
+                pillsEl.innerHTML = keys.map(k => {
+                    const found = allDefs.find(d => d.key === k);
+                    const lbl = found ? found.title.replace(/^\d+\.\s*/, '') : (uploadedDocs[k].label || k);
+                    return `<span class="doc-pill">✓ ${lbl}</span>`;
+                }).join('');
+            }
+        } else {
+            pillsWrap.style.display = 'none';
+        }
+
+        // Render Cards 1..10
+        docCardsContainer.innerHTML = MAIN_DOC_DEFS.map(def => buildDocCardHtml(def, cand)).join('');
+
+        // Render Card 11 (Bank Passbook / Cancelled Cheque) right under Bank Account Details
+        bankProofCardContainer.innerHTML = buildDocCardHtml(BANK_PROOF_DEF, cand);
+
+        // Configure & pre-fill Bank Account Details Card
+        const savedBank = cand.bankDetails || {};
+        bankNameInput.value = savedBank.bankName || '';
+        accountHolderInput.value = savedBank.accountHolderName || '';
+        accountNumberInput.value = savedBank.accountNumber || '';
+        ifscCodeInput.value = savedBank.ifscCode || '';
+
+        const bankReqStar = document.getElementById('bankReqStar');
+        const bankTag = document.getElementById('bankTag');
+        const bankDesc = document.getElementById('bankDesc');
+        const bankStars = document.querySelectorAll('.bank-star');
+
+        if (FORM_MODE === 'form2') {
+            if (bankReqStar) bankReqStar.style.display = 'inline';
+            if (bankTag) { bankTag.className = 'tag tag-req'; bankTag.textContent = 'Required'; }
+            if (bankDesc) bankDesc.textContent = 'Enter your active salary bank account details and upload your Bank Passbook / Cancelled Cheque right below.';
+            bankStars.forEach(s => s.style.display = 'inline');
+        } else {
+            if (bankReqStar) bankReqStar.style.display = 'none';
+            if (bankTag) { bankTag.className = 'tag tag-opt'; bankTag.textContent = 'Optional / Update if Needed'; }
+            if (bankDesc) bankDesc.textContent = 'Your saved bank details are shown below. Update them if needed or if uploading a new Cancelled Cheque / Passbook below.';
+            bankStars.forEach(s => s.style.display = 'none');
+        }
+
+        uploadSection.style.display = 'block';
     }
 
     async function lookupCandidate() {
@@ -610,34 +566,29 @@
             const res = await fetch('/api/form2/lookup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ mobile, mode: 'form3' })
+                body: JSON.stringify({ mobile, mode: FORM_MODE })
             });
             const data = await res.json();
 
             if (!res.ok || !data.success) {
                 uploadSection.style.display = 'none';
-                showBox(lookupMsg, 'err', data.message || 'Candidate record not found.');
+                if (res.status === 409 && data.alreadySubmittedForm2) {
+                    const isGh = window.location.hostname.includes('github.io');
+                    const f3Href = (isGh ? 'form3.html' : '/form3.html') + '?mobile=' + encodeURIComponent(mobile);
+                    showBox(
+                        lookupMsg,
+                        'info',
+                        `<b>Form 2 is already submitted for ${data.fullName || 'this candidate'}.</b><br>${data.message}<br><br>` +
+                        `<a href="${f3Href}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;">Go to Form 3 (Pending / Re-upload Documents) →</a>`
+                    );
+                } else {
+                    showBox(lookupMsg, 'err', data.message || 'Candidate record not found.');
+                }
                 return;
             }
 
             candidateData = data.candidate;
-            document.getElementById('candName').textContent = candidateData.fullName || '-';
-            document.getElementById('candId').textContent = candidateData.id || '-';
-            const roleText = [candidateData.designation, candidateData.department].filter(Boolean).join(' • ');
-            document.getElementById('candRole').textContent = roleText || '-';
-            document.getElementById('candStatus').textContent = candidateData.documentsStatus || 'Pending';
-
-            renderUploadedPills(candidateData.uploadedDocs);
-
-            // Reset bank input values before loading new candidate
-            f3BankName.value = '';
-            f3AccountHolder.value = '';
-            f3AccountNumber.value = '';
-            f3IfscCode.value = '';
-
-            buildSlotsUI();
-            syncAllDropdowns();
-            uploadSection.style.display = 'block';
+            renderCandidateForm(candidateData);
         } catch (err) {
             uploadSection.style.display = 'none';
             showBox(lookupMsg, 'err', (err && err.message) ? err.message : 'Cannot connect to server.');
@@ -655,118 +606,129 @@
         }
     });
 
-    form3UploadForm.addEventListener('submit', async (e) => {
+    docsForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         hideBox(submitMsg);
 
         if (!candidateData || !candidateData.id) {
-            showBox(submitMsg, 'err', 'Please search your registered Mobile Number first.');
+            showBox(submitMsg, 'err', 'Please look up your registered Mobile Number first.');
             return;
         }
 
+        const allDefs = [...MAIN_DOC_DEFS, BANK_PROOF_DEF];
         const fd = new FormData();
-        let selectedCount = 0;
-        let hasBankProofSelected = false;
+        let fileCount = 0;
 
-        for (let i = 0; i < SLOT_COUNT; i++) {
-            const sel = document.getElementById(`docSelect_${i}`);
-            const fileInp = document.getElementById(`docFile_${i}`);
-            const docKey = sel ? sel.value : '';
+        // Validate & append files
+        for (const def of allDefs) {
+            const fileEl = document.getElementById(`file_${def.key}`);
+            const hasFile = fileEl && fileEl.files && fileEl.files[0];
 
-            if (docKey) {
-                selectedCount += 1;
-                if (docKey === 'bankProof') hasBankProofSelected = true;
+            if (FORM_MODE === 'form2' && isDocRequiredInForm2(def, candidateData) && !hasFile) {
+                showBox(submitMsg, 'err', `Please upload <b>${def.title}</b> before submitting.`);
+                if (fileEl) fileEl.focus();
+                return;
+            }
 
-                if (!fileInp || !fileInp.files || !fileInp.files[0]) {
-                    showBox(submitMsg, 'err', `Please choose a file for <b>Document ${i + 1}</b>.`);
-                    if (fileInp) fileInp.focus();
-                    return;
-                }
-                fd.append(docKey, fileInp.files[0]);
+            if (hasFile) {
+                fd.append(def.key, fileEl.files[0]);
+                fileCount += 1;
             }
         }
 
-        if (selectedCount === 0) {
-            showBox(submitMsg, 'err', 'Please select at least 1 document in <b>Document 1</b> to upload.');
-            document.getElementById('docSelect_0').focus();
-            return;
-        }
+        const bankName = bankNameInput.value.trim();
+        const holderName = accountHolderInput.value.trim();
+        const accNum = accountNumberInput.value.trim();
+        const ifscCode = ifscCodeInput.value.trim().toUpperCase();
 
-        // Validate & append bank details ONLY if Bank Passbook / Cancelled Cheque is selected
-        if (hasBankProofSelected) {
-            const bankName = f3BankName.value.trim();
-            const holderName = f3AccountHolder.value.trim();
-            const accNum = f3AccountNumber.value.trim();
-            const ifscCode = f3IfscCode.value.trim().toUpperCase();
+        const bankProofInput = document.getElementById('file_bankProof');
+        const uploadingBankProof = Boolean(bankProofInput && bankProofInput.files && bankProofInput.files[0]);
 
+        if (FORM_MODE === 'form2' || uploadingBankProof) {
             if (!bankName || !holderName || !accNum || !ifscCode) {
-                showBox(submitMsg, 'err', 'Please fill in all <b>Bank Account Details</b> (Bank Name, Account Holder Name, Account Number, and IFSC Code).');
+                showBox(submitMsg, 'err', 'Please fill in all Bank Account Details (Bank Name, Account Holder Name, Account Number, and IFSC Code).');
+                if (!bankName) bankNameInput.focus();
+                else if (!holderName) accountHolderInput.focus();
+                else if (!accNum) accountNumberInput.focus();
+                else ifscCodeInput.focus();
                 return;
             }
             if (!/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
-                showBox(submitMsg, 'err', 'Please enter a valid 11-character <b>IFSC Code</b> (e.g., SBIN0001234).');
-                f3IfscCode.focus();
+                showBox(submitMsg, 'err', 'Please enter a valid 11-character IFSC Code (e.g., SBIN0001234).');
+                ifscCodeInput.focus();
                 return;
             }
-
-            fd.append('BANK NAME', bankName);
-            fd.append('ACCOUNT HOLDER NAME', holderName);
-            fd.append('ACCOUNT NUMBER', accNum);
-            fd.append('IFSC CODE', ifscCode);
+        } else if (ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+            showBox(submitMsg, 'err', 'Please enter a valid 11-character IFSC Code (e.g., SBIN0001234).');
+            ifscCodeInput.focus();
+            return;
         }
 
+        if (bankName) fd.append('BANK NAME', bankName);
+        if (holderName) fd.append('ACCOUNT HOLDER NAME', holderName);
+        if (accNum) fd.append('ACCOUNT NUMBER', accNum);
+        if (ifscCode) fd.append('IFSC CODE', ifscCode);
+
+        const endpoint = FORM_MODE === 'form2'
+            ? `/api/form2/upload/${encodeURIComponent(candidateData.id)}`
+            : `/api/form3/upload/${encodeURIComponent(candidateData.id)}`;
+
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Uploading Documents...';
+        submitBtn.textContent = 'Uploading & Saving...';
 
         try {
-            const res = await fetch(`/api/form3/upload/${encodeURIComponent(candidateData.id)}`, {
+            const res = await fetch(endpoint, {
                 method: 'POST',
                 body: fd
             });
             const data = await res.json();
 
             if (!res.ok || !data.success) {
-                showBox(submitMsg, 'err', data.message || `Upload failed (HTTP ${res.status}).`);
+                showBox(submitMsg, 'err', data.message || `Submission failed (HTTP ${res.status}).`);
                 return;
             }
 
-            candidateData.uploadedDocs = data.uploadedDocs || candidateData.uploadedDocs;
-            candidateData.documentsStatus = data.documentsStatus || candidateData.documentsStatus;
-            if (hasBankProofSelected) {
+            if (FORM_MODE === 'form2') {
+                const isGh = window.location.hostname.includes('github.io');
+                const f3Href = (isGh ? 'form3.html' : '/form3.html') + '?mobile=' + encodeURIComponent(candidateData.mobile);
+                showBox(
+                    submitMsg,
+                    'ok',
+                    `<b>✓ ${data.message}</b><br>` +
+                    `Bank Account Details and ${fileCount} document(s) have been saved.<br>` +
+                    `If you ever need to replace any document or upload a pending file later, use <a href="${f3Href}" style="color:#047857;font-weight:700;">Form 3</a>.`
+                );
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Documents Submitted ✓';
+            } else {
+                candidateData.uploadedDocs = data.uploadedDocs || candidateData.uploadedDocs;
+                candidateData.documentsStatus = data.documentsStatus || candidateData.documentsStatus;
                 candidateData.bankDetails = {
-                    bankName: f3BankName.value.trim(),
-                    accountHolderName: f3AccountHolder.value.trim(),
-                    accountNumber: f3AccountNumber.value.trim(),
-                    ifscCode: f3IfscCode.value.trim().toUpperCase()
+                    bankName: bankName,
+                    accountHolderName: holderName,
+                    accountNumber: accNum,
+                    ifscCode: ifscCode
                 };
+                renderCandidateForm(candidateData);
+                const replacedNote = data.replacedCount > 0 ? ` (${data.replacedCount} existing file(s) replaced)` : '';
+                showBox(
+                    submitMsg,
+                    'ok',
+                    `<b>✓ ${data.message}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
+                );
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Upload & Replace Selected Documents';
             }
 
-            document.getElementById('candStatus').textContent = candidateData.documentsStatus;
-            renderUploadedPills(candidateData.uploadedDocs);
-
-            // Reset dropdowns and hide bank details again after successful upload
-            buildSlotsUI();
-            syncAllDropdowns();
-
-            const replacedNote = data.replacedCount > 0
-                ? ` (${data.replacedCount} previous file(s) replaced)`
-                : '';
-
-            showBox(
-                submitMsg,
-                'ok',
-                `<b>✓ ${data.message}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>. You may select more documents above if needed.`
-            );
             submitMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
             showBox(submitMsg, 'err', (err && err.message) ? err.message : 'Unable to connect to server.');
-        } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Upload & Replace Selected Document(s)';
+            submitBtn.textContent = 'Upload & Replace Selected Documents';
         }
     });
 
-    // Auto-fill mobile if ?mobile= is passed in URL
+    // Auto-lookup if ?mobile= is in URL
     const urlParams = new URLSearchParams(window.location.search);
     const prefillMobile = (urlParams.get('mobile') || '').replace(/\D/g, '');
     if (/^[0-9]{10}$/.test(prefillMobile)) {
