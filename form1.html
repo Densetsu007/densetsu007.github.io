@@ -450,7 +450,7 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
+            alertBox.textContent = 'Server not connected. Contact admin.';
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
@@ -462,7 +462,6 @@
     const form = document.querySelector('form');
     if (!form) return;
 
-    // 1. Remove any leftover Bank Account Details inputs or section headers from Form 1
     function removeBankFieldsFromForm1() {
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
@@ -483,7 +482,6 @@
     }
     removeBankFieldsFromForm1();
 
-    // 2. Explicitly enforce canonical name attributes on known special IDs
     const EXPLICIT_ID_TO_COL = {
         designationFinal: 'DESIGNATION',
         departmentInput: 'DEPARTMENT',
@@ -586,6 +584,9 @@
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
             if (el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
+            if (el.type !== 'hidden' && el.offsetParent !== null) {
+                el.required = true;
+            }
             if (el.id && HELPER_ONLY_IDS.has(el.id)) continue;
             const col = detectColumn(el);
             if (col) {
@@ -617,7 +618,7 @@
         if (status === 'single' || status === 'unmarried') {
             spouseEl.disabled = false;
             spouseEl.readOnly = true;
-            spouseEl.required = false;
+            spouseEl.required = true;
             spouseEl.value = 'NA';
             spouseEl.style.background = '#e2e8f0';
             spouseEl.style.color = '#334155';
@@ -639,6 +640,7 @@
             expDomainEl.disabled = false;
             if (expDomainEl.tagName === 'INPUT') {
                 expDomainEl.readOnly = true;
+                expDomainEl.required = true;
                 expDomainEl.value = 'NA';
                 expDomainEl.style.background = '#e2e8f0';
                 expDomainEl.style.color = '#334155';
@@ -647,6 +649,7 @@
             expDomainEl.disabled = false;
             if (expDomainEl.tagName === 'INPUT') {
                 expDomainEl.readOnly = false;
+                expDomainEl.required = true;
                 if (expDomainEl.value === 'NA') expDomainEl.value = '';
                 expDomainEl.style.background = '#ffffff';
                 expDomainEl.style.color = '#0f172a';
@@ -661,7 +664,7 @@
         if (draStatus === 'no') {
             draNumEl.disabled = false;
             draNumEl.readOnly = true;
-            draNumEl.required = false;
+            draNumEl.required = true;
             draNumEl.value = 'NA';
             draNumEl.style.background = '#e2e8f0';
             draNumEl.style.color = '#334155';
@@ -675,7 +678,7 @@
         } else {
             draNumEl.disabled = false;
             draNumEl.readOnly = false;
-            draNumEl.required = false;
+            draNumEl.required = true;
             if (draNumEl.value === 'NA') draNumEl.value = '';
             draNumEl.style.background = '#ffffff';
             draNumEl.style.color = '#0f172a';
@@ -1095,7 +1098,7 @@
     const origFetch = window.fetch.bind(window);
     let cachedBaseUrl = null;
 
-    function renderStatusBanner(ok, text) {
+    function renderStatusBanner(ok) {
         let bar = document.getElementById('liveServerStatusBar');
         if (!bar) {
             bar = document.createElement('div');
@@ -1107,12 +1110,12 @@
             bar.style.background = '#ecfdf5';
             bar.style.color = '#065f46';
             bar.style.border = '1.5px solid #6ee7b7';
-            bar.innerHTML = '<span>● Server Connected</span><span style="font-weight:500;font-size:12px;">' + text + '</span>';
+            bar.innerHTML = '<span>&#9679; Server Connected</span>';
         } else {
             bar.style.background = '#fef2f2';
             bar.style.color = '#991b1b';
             bar.style.border = '1.5px solid #fca5a5';
-            bar.innerHTML = '<span>● Server Offline: ' + text + '</span>';
+            bar.innerHTML = '<span>&#9679; Server Not Connected. Contact Admin.</span>';
         }
     }
 
@@ -1120,16 +1123,16 @@
         if (cachedBaseUrl && !forceRefresh) return cachedBaseUrl;
         const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) {
-            throw new Error('config.js could not be loaded from GitHub (HTTP ' + res.status + ').');
+            throw new Error('Server not connected. Contact admin.');
         }
         const text = await res.text();
         const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
         if (!match || !match[1]) {
-            throw new Error('API_BASE_URL is missing inside config.js on GitHub.');
+            throw new Error('Server not connected. Contact admin.');
         }
         const cleanUrl = match[1].trim().replace(/\/+$/, '');
         if (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1')) {
-            throw new Error('config.js on GitHub still has localhost. Paste https://diffuser-dreamt-oblivious.ngrok-free.dev into config.js.');
+            throw new Error('Server not connected. Contact admin.');
         }
         cachedBaseUrl = cleanUrl;
         return cleanUrl;
@@ -1140,7 +1143,13 @@
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            const baseUrl = await getLiveApiBaseUrl(false);
+            let baseUrl;
+            try {
+                baseUrl = await getLiveApiBaseUrl(false);
+            } catch (cfgErr) {
+                renderStatusBanner(false);
+                throw new Error('Server not connected. Contact admin.');
+            }
             const targetUrl = baseUrl + apiMatch[1];
             const nextInit = Object.assign({}, init || {});
             const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
@@ -1150,23 +1159,8 @@
             try {
                 return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
-                // Verify whether the server is actually down or if a large file upload was interrupted
-                try {
-                    const ping = await origFetch(baseUrl + '/api/health', {
-                        cache: 'no-store',
-                        headers: { 'ngrok-skip-browser-warning': 'true' }
-                    });
-                    if (ping.ok) {
-                        renderStatusBanner(true, baseUrl);
-                        throw new Error('Upload connection interrupted (files may be too large or internet flickered). Please try clicking Submit again.');
-                    }
-                } catch (pingErr) {
-                    if (pingErr && pingErr.message && pingErr.message.includes('Upload connection interrupted')) {
-                        throw pingErr;
-                    }
-                }
-                renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — run start-onboarding.bat on your PC');
-                throw new Error('Cannot reach backend at ' + baseUrl + '. Please run start-onboarding.bat on your PC.');
+                renderStatusBanner(false);
+                throw new Error('Server not connected. Contact admin.');
             }
         }
 
@@ -1181,12 +1175,12 @@
                 headers: { 'ngrok-skip-browser-warning': 'true' }
             });
             if (health.ok) {
-                renderStatusBanner(true, baseUrl);
+                renderStatusBanner(true);
             } else {
-                renderStatusBanner(false, baseUrl + ' returned HTTP ' + health.status);
+                renderStatusBanner(false);
             }
         } catch (err) {
-            renderStatusBanner(false, err.message || 'Tunnel unreachable');
+            renderStatusBanner(false);
         }
     });
 })();
