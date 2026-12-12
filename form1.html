@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
@@ -450,7 +450,7 @@
         } catch (err) {
             alertBox.style.display = 'block';
             alertBox.className = 'alert error';
-            alertBox.textContent = (err && err.message ? err.message : "Cannot connect to server.");
+            alertBox.textContent = 'Cannot connect to local server. Ensure server.js is running.';
         } finally {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit';
@@ -459,12 +459,6 @@
 </script>
 <script id="form1-fields-fix">
 (function () {
-    const EXCLUDED_IDS = new Set([
-        'designationSelect', 'designationOtherInput', 'departmentInput',
-        'currFullAddress', 'currStateSelect', 'currCitySelect', 'currCityOther',
-        'permFullAddress', 'permStateSelect', 'permCitySelect', 'permCityOther'
-    ]);
-
     const form = document.querySelector('form');
     if (!form) return;
 
@@ -484,15 +478,36 @@
             }
         }
         Array.from(form.querySelectorAll('h1, h2, h3, h4, h5, h6, legend, .section-title, .section-header')).forEach(h => {
-            if (/bank\s*(account\s*)?details/i.test(h.textContent || '')) {
-                h.remove();
-            }
+            if (/bank\s*(account\s*)?details/i.test(h.textContent || '')) h.remove();
         });
     }
     removeBankFieldsFromForm1();
 
-    // 2. Robust field detection across labels, siblings, placeholders, IDs, and types
+    // 2. Explicitly enforce canonical name attributes on known special IDs
+    const EXPLICIT_ID_TO_COL = {
+        designationFinal: 'DESIGNATION',
+        departmentInput: 'DEPARTMENT',
+        currFullAddress: 'CURRENT FULL ADDRESS',
+        currStateSelect: 'CURRENT STATE',
+        currCityFinal: 'CURRENT CITY',
+        permFullAddress: 'PERMANENT FULL ADDRESS',
+        permStateSelect: 'PERMANENT STATE',
+        permCityFinal: 'PERMANENT CITY'
+    };
+    Object.keys(EXPLICIT_ID_TO_COL).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute('name', EXPLICIT_ID_TO_COL[id]);
+    });
+
+    const HELPER_ONLY_IDS = new Set([
+        'designationSelect', 'designationOtherInput',
+        'currCitySelect', 'currCityOther',
+        'permCitySelect', 'permCityOther'
+    ]);
+
     const FIELD_RULES = [
+        { col: 'DEPARTMENT', match: (h) => h.includes('department') || /\bdept\b/.test(h) },
+        { col: 'DESIGNATION', match: (h) => h.includes('designation') || /\brole\b/.test(h) },
         { col: 'FATHERS NAME', match: (h) => h.includes('father') },
         { col: "MOTHER'S NAME", match: (h) => h.includes('mother') },
         { col: 'HUSBAND / WIFE NAME', match: (h) => h.includes('husband') || h.includes('wife') || h.includes('spouse') },
@@ -503,9 +518,11 @@
         { col: 'DATE OF JOINING', match: (h) => h.includes('joining') || /\bdoj\b/.test(h) },
         { col: 'EMERGENCY CONTACT', match: (h) => h.includes('emergency') || h.includes('alternate') },
         { col: 'MOBILE NO', match: (h) => h.includes('mobile') || h.includes('phone') || h.includes('contact') },
-        { col: 'HIGHEST QUALIFICATION', match: (h) => h.includes('qualification') || h.includes('education') },
+        { col: 'HIGHEST QUALIFICATION', match: (h) => h.includes('qualification') || h.includes('education') || h.includes('degree') },
         { col: 'CURRENT ADD PIN CODE', match: (h) => h.includes('current') && h.includes('pin') },
         { col: 'PERMANENT ADD PIN CODE', match: (h) => h.includes('permanent') && h.includes('pin') },
+        { col: 'CURRENT FULL ADDRESS', match: (h) => h.includes('current') && (h.includes('address') || h.includes('house') || h.includes('street') || h.includes('locality')) },
+        { col: 'PERMANENT FULL ADDRESS', match: (h) => h.includes('permanent') && (h.includes('address') || h.includes('house') || h.includes('street') || h.includes('locality')) },
         { col: 'EXPERIENCE DOMAIN', match: (h) => h.includes('domain') },
         { col: 'TOTAL EXPERIENCE', match: (h) => h.includes('experience') && !h.includes('domain') },
         { col: 'AADHAAR NO', match: (h) => h.includes('aadhaar') || h.includes('aadhar') },
@@ -537,16 +554,27 @@
             labelText = (el.previousElementSibling.textContent || '').toLowerCase();
         }
         if (!labelText) {
-            const group = el.closest('.form-group, .field, .input-group') || el.parentElement;
-            if (group) {
-                const lbl = group.querySelector('label, .label, .field-label');
-                if (lbl) labelText = (lbl.textContent || '').toLowerCase();
+            let parent = el.parentElement;
+            for (let depth = 0; depth < 4 && parent && parent !== form; depth++) {
+                const visibleControls = Array.from(parent.querySelectorAll('input, select, textarea')).filter(
+                    c => c.type !== 'hidden' && c.type !== 'submit' && c.type !== 'button' && c.type !== 'checkbox'
+                );
+                const uniqueNames = new Set(visibleControls.map(c => c.name || c.id || c));
+                if (uniqueNames.size === 1) {
+                    const lbl = parent.querySelector('label, .label, .field-label, legend, th, strong, span');
+                    if (lbl && lbl.textContent.trim().length > 1) {
+                        labelText = lbl.textContent.toLowerCase();
+                        break;
+                    }
+                }
+                parent = parent.parentElement;
             }
         }
         return `${name} ${id} ${labelText} ${ph}`;
     }
 
     function detectColumn(el) {
+        if (el.id && EXPLICIT_ID_TO_COL[el.id]) return EXPLICIT_ID_TO_COL[el.id];
         const hint = getControlHint(el);
         for (const rule of FIELD_RULES) {
             if (rule.match(hint, el)) return rule.col;
@@ -557,8 +585,8 @@
     function bindAllControls() {
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
-            if (el.type === 'hidden' || el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
-            if (el.id && EXCLUDED_IDS.has(el.id)) continue;
+            if (el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
+            if (el.id && HELPER_ONLY_IDS.has(el.id)) continue;
             const col = detectColumn(el);
             if (col) {
                 el.setAttribute('name', col);
@@ -582,10 +610,6 @@
         return form.querySelector(`[name="${CSS.escape(colName)}"]`);
     }
 
-    // 3. Conditional Auto-NA Rules:
-    // - Marital Status = Single -> Husband / Wife Name = NA
-    // - Total Experience = Fresher -> Experience Domain = NA
-    // - DRA Pass = No -> DRA Number / DRA Seat Number = NA
     function syncMaritalSpouse() {
         const spouseEl = getFieldControl('HUSBAND / WIFE NAME');
         if (!spouseEl) return;
@@ -661,11 +685,6 @@
     form.querySelectorAll('[name="MARITAL STATUS"]').forEach(el => el.addEventListener('change', syncMaritalSpouse));
     form.querySelectorAll('[name="TOTAL EXPERIENCE"]').forEach(el => el.addEventListener('change', syncExperienceDomain));
     form.querySelectorAll('[name="DRA PASS"]').forEach(el => el.addEventListener('change', syncDraFields));
-    form.addEventListener('reset', () => setTimeout(() => {
-        syncMaritalSpouse();
-        syncExperienceDomain();
-        syncDraFields();
-    }, 0));
 
     syncMaritalSpouse();
     syncExperienceDomain();
@@ -677,8 +696,9 @@
         for (const el of controls) {
             if (el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
             if (el.type === 'radio' && !el.checked) continue;
+            if (el.id && HELPER_ONLY_IDS.has(el.id)) continue;
 
-            const col = (el.getAttribute('name') || '').trim() || detectColumn(el);
+            const col = (el.getAttribute('name') || '').trim() || detectColumn(el) || (el.id || '').trim();
             if (!col) continue;
 
             let val = (el.value || '').trim();
@@ -689,15 +709,10 @@
             }
         }
 
-        // Guaranteed Email fallback: capture any email input or '@' value if 'Email address' is empty
         if (!result['Email address']) {
             for (const el of controls) {
                 const v = (el.value || '').trim();
-                if (el.type === 'email' && v) {
-                    result['Email address'] = v;
-                    break;
-                }
-                if (v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+                if ((el.type === 'email' && v) || (v && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))) {
                     result['Email address'] = v;
                     break;
                 }
@@ -1125,7 +1140,7 @@
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            const baseUrl = await getLiveApiBaseUrl(true);
+            const baseUrl = await getLiveApiBaseUrl(false);
             const targetUrl = baseUrl + apiMatch[1];
             const nextInit = Object.assign({}, init || {});
             const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
@@ -1135,6 +1150,21 @@
             try {
                 return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
+                // Verify whether the server is actually down or if a large file upload was interrupted
+                try {
+                    const ping = await origFetch(baseUrl + '/api/health', {
+                        cache: 'no-store',
+                        headers: { 'ngrok-skip-browser-warning': 'true' }
+                    });
+                    if (ping.ok) {
+                        renderStatusBanner(true, baseUrl);
+                        throw new Error('Upload connection interrupted (files may be too large or internet flickered). Please try clicking Submit again.');
+                    }
+                } catch (pingErr) {
+                    if (pingErr && pingErr.message && pingErr.message.includes('Upload connection interrupted')) {
+                        throw pingErr;
+                    }
+                }
                 renderStatusBanner(false, 'Cannot reach ' + baseUrl + ' — run start-onboarding.bat on your PC');
                 throw new Error('Cannot reach backend at ' + baseUrl + '. Please run start-onboarding.bat on your PC.');
             }
@@ -1163,7 +1193,6 @@
 </script>
 </body>
 </html>
-
 
 
 
