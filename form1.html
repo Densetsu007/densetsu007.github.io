@@ -1,6 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="safe-json-guard">
+(function () {
+    // Prevent raw "Unexpected token '<'" errors if a proxy, tunnel, or 404 returns HTML instead of JSON
+    const origJson = Response.prototype.json;
+    Response.prototype.json = async function () {
+        const rawText = await this.text();
+        const trimmed = (rawText || '').trim();
+        if (!trimmed || trimmed.startsWith('<')) {
+            throw new Error('Server not connected. Contact admin.');
+        }
+        try {
+            return JSON.parse(trimmed);
+        } catch (err) {
+            throw new Error('Server not connected. Contact admin.');
+        }
+    };
+
+    // Ensure links to form2.html / form3.html resolve cleanly on GitHub Pages subpaths
+    document.addEventListener('click', function (e) {
+        const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+        if (!link) return;
+        const href = link.getAttribute('href') || '';
+        if (/^\/(form[123]\.html(?:\?.*)?)$/i.test(href)) {
+            link.setAttribute('href', href.replace(/^\/+/, ''));
+        }
+    }, true);
+})();
+</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Candidate Onboarding — Form 1</title>
@@ -197,7 +225,7 @@
         <option value="">-- Select Designation --</option>
         <option value="Associate (TC)">Associate (TC)</option>
         <option value="Account Officer (Field)">Account Officer (Field)</option>
-        <option value="Other">Other</option>
+        
     </select>
     <input type="text" id="designationOtherInput" placeholder="Please specify your Designation" style="display:none; margin-top:8px;">
     <input type="hidden" name="DESIGNATION" id="designationFinal">
@@ -462,6 +490,7 @@
     const form = document.querySelector('form');
     if (!form) return;
 
+    // 1. Remove any Bank Account Details inputs/headers from Form 1
     function removeBankFieldsFromForm1() {
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
@@ -482,7 +511,9 @@
     }
     removeBankFieldsFromForm1();
 
+    // 2. Canonical ID-to-Column bindings
     const EXPLICIT_ID_TO_COL = {
+        designationSelect: 'DESIGNATION',
         designationFinal: 'DESIGNATION',
         departmentInput: 'DEPARTMENT',
         currFullAddress: 'CURRENT FULL ADDRESS',
@@ -498,9 +529,9 @@
     });
 
     const HELPER_ONLY_IDS = new Set([
-        'designationSelect', 'designationOtherInput',
         'currCitySelect', 'currCityOther',
-        'permCitySelect', 'permCityOther'
+        'permCitySelect', 'permCityOther',
+        'qualificationOtherInput'
     ]);
 
     const FIELD_RULES = [
@@ -584,9 +615,6 @@
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
             if (el.type === 'submit' || el.type === 'button' || el.type === 'checkbox') continue;
-            if (el.type !== 'hidden' && el.offsetParent !== null) {
-                el.required = true;
-            }
             if (el.id && HELPER_ONLY_IDS.has(el.id)) continue;
             const col = detectColumn(el);
             if (col) {
@@ -594,23 +622,341 @@
             }
         }
     }
-
     bindAllControls();
 
     function getFieldValue(colName) {
-        const controls = Array.from(form.querySelectorAll(`[name="${CSS.escape(colName)}"]`));
-        if (controls.length === 0) return '';
-        if (controls[0].type === 'radio') {
-            const checked = controls.find(r => r.checked);
+        const controls = Array.from(form.querySelectorAll(`[name="${CSS.escape(colName)}"]`)).filter(c => c.type !== 'hidden');
+        const targetList = controls.length > 0
+            ? controls
+            : Array.from(form.querySelectorAll(`[name="${CSS.escape(colName)}"]`));
+        if (targetList.length === 0) return '';
+        if (targetList[0].type === 'radio') {
+            const checked = targetList.find(r => r.checked);
             return checked ? checked.value.trim() : '';
         }
-        return (controls[0].value || '').trim();
+        return (targetList[0].value || '').trim();
     }
 
     function getFieldControl(colName) {
-        return form.querySelector(`[name="${CSS.escape(colName)}"]`);
+        const visible = Array.from(form.querySelectorAll(`[name="${CSS.escape(colName)}"]`)).find(c => c.type !== 'hidden');
+        return visible || form.querySelector(`[name="${CSS.escape(colName)}"]`);
     }
 
+    // =========================================================================
+    // RULE A: DESIGNATION — REMOVE "OTHER" OPTION & ANY RELATED CUSTOM FIELDS
+    // =========================================================================
+    const desigSelect = document.getElementById('designationSelect') ||
+        Array.from(form.querySelectorAll('select')).find(s => detectColumn(s) === 'DESIGNATION');
+
+    if (desigSelect) {
+        Array.from(desigSelect.options).forEach(opt => {
+            const v = (opt.value || '').trim().toLowerCase();
+            const t = (opt.textContent || '').trim().toLowerCase();
+            if (v === 'other' || v === 'others' || t.startsWith('other')) {
+                opt.remove();
+            }
+        });
+        desigSelect.setAttribute('name', 'DESIGNATION');
+        desigSelect.required = true;
+    }
+
+    // Remove any "Other Designation" input box & wrapper
+    Array.from(form.querySelectorAll('input, textarea')).forEach(inp => {
+        const hint = `${inp.id || ''} ${inp.name || ''} ${inp.placeholder || ''}`.toLowerCase();
+        if (hint.includes('designation') && hint.includes('other')) {
+            const wrap = inp.closest('.form-group, .field, .input-group') || inp.parentElement;
+            if (wrap && wrap !== form) wrap.remove();
+            else inp.remove();
+        }
+    });
+
+    // =========================================================================
+    // RULE B: DEPARTMENT — LOCKED SO IT CANNOT BE CHANGED ANYHOW
+    // =========================================================================
+    const deptEl = document.getElementById('departmentInput') || getFieldControl('DEPARTMENT');
+    let lockedDeptValue = deptEl ? (deptEl.value || '').trim() : '';
+
+    function enforceDepartmentLock() {
+        if (!deptEl) return;
+        deptEl.disabled = false;
+        if (deptEl.tagName === 'INPUT' || deptEl.tagName === 'TEXTAREA') {
+            deptEl.readOnly = true;
+            deptEl.setAttribute('readonly', 'readonly');
+        }
+        deptEl.setAttribute('aria-readonly', 'true');
+        deptEl.setAttribute('autocomplete', 'off');
+        deptEl.tabIndex = -1;
+        deptEl.style.pointerEvents = 'none';
+        deptEl.style.userSelect = 'none';
+        deptEl.style.background = '#e2e8f0';
+        deptEl.style.color = '#334155';
+        deptEl.style.cursor = 'not-allowed';
+    }
+
+    function syncDepartmentFromDesignation() {
+        if (!deptEl) return;
+        // Let any existing page listener update deptEl first, then capture & lock it
+        setTimeout(() => {
+            if (desigSelect && !deptEl.value.trim()) {
+                const dText = (desigSelect.value || '').toLowerCase();
+                if (dText.includes('tc') || dText.includes('tele')) deptEl.value = 'Telecalling';
+                else if (dText.includes('field') || dText.includes('account officer')) deptEl.value = 'Field Operations';
+            }
+            lockedDeptValue = (deptEl.value || '').trim();
+            enforceDepartmentLock();
+        }, 0);
+    }
+
+    if (deptEl) {
+        enforceDepartmentLock();
+
+        ['keydown', 'keypress', 'beforeinput', 'paste', 'drop', 'mousedown', 'focus'].forEach(evtName => {
+            deptEl.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (typeof deptEl.blur === 'function') deptEl.blur();
+            }, true);
+        });
+
+        ['input', 'change'].forEach(evtName => {
+            deptEl.addEventListener(evtName, (e) => {
+                if (e.isTrusted) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    deptEl.value = lockedDeptValue;
+                } else {
+                    lockedDeptValue = (deptEl.value || '').trim();
+                }
+                enforceDepartmentLock();
+            }, true);
+        });
+
+        if (desigSelect) {
+            desigSelect.addEventListener('change', syncDepartmentFromDesignation);
+            syncDepartmentFromDesignation();
+        }
+    }
+
+    // =========================================================================
+    // RULE C: HIGHEST QUALIFICATION — IF "OTHER" SELECTED, SHOW SPECIFY INPUT
+    // =========================================================================
+    const qualControl = getFieldControl('HIGHEST QUALIFICATION');
+    let qualOtherInput = document.getElementById('qualificationOtherInput');
+
+    if (qualControl && qualControl.tagName === 'SELECT') {
+        const existingOtherOpt = Array.from(qualControl.options).find(o => {
+            const v = (o.value || '').trim().toLowerCase();
+            const t = (o.textContent || '').trim().toLowerCase();
+            return v === 'other' || v === 'others' || t === 'other' || t === 'others' || t.startsWith('other');
+        });
+
+        if (!existingOtherOpt) {
+            const opt = document.createElement('option');
+            opt.value = 'Other';
+            opt.textContent = 'Other';
+            qualControl.appendChild(opt);
+        }
+
+        if (!qualOtherInput) {
+            const qualWrapper = qualControl.closest('.form-group, .field, .input-group') || qualControl.parentElement;
+            const computedInp = window.getComputedStyle(qualControl);
+
+            const otherWrap = document.createElement('div');
+            otherWrap.id = 'qualificationOtherWrapper';
+            otherWrap.style.cssText = 'display:none; margin-top:10px;';
+
+            const lbl = document.createElement('label');
+            lbl.setAttribute('for', 'qualificationOtherInput');
+            lbl.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;';
+            lbl.innerHTML = 'Specify Highest Qualification / Education <span style="color:#dc2626;">*</span>';
+
+            qualOtherInput = document.createElement('input');
+            qualOtherInput.type = 'text';
+            qualOtherInput.id = 'qualificationOtherInput';
+            qualOtherInput.placeholder = 'Enter your qualification (e.g. B.Sc IT, Diploma, MBA)';
+            qualOtherInput.style.width = '100%';
+            qualOtherInput.style.padding = computedInp.padding && computedInp.padding !== '0px' ? computedInp.padding : '10px 12px';
+            qualOtherInput.style.border = computedInp.borderTopWidth !== '0px'
+                ? `${computedInp.borderTopWidth} ${computedInp.borderTopStyle} ${computedInp.borderTopColor}`
+                : '1px solid #cbd5e1';
+            qualOtherInput.style.borderRadius = computedInp.borderRadius || '7px';
+            qualOtherInput.style.fontSize = computedInp.fontSize || '13.5px';
+            qualOtherInput.style.backgroundColor = '#ffffff';
+            qualOtherInput.style.color = '#0f172a';
+            qualOtherInput.style.boxSizing = 'border-box';
+
+            otherWrap.appendChild(lbl);
+            otherWrap.appendChild(qualOtherInput);
+
+            if (qualWrapper && qualWrapper.parentNode) {
+                qualWrapper.parentNode.insertBefore(otherWrap, qualWrapper.nextSibling);
+            } else {
+                qualControl.insertAdjacentElement('afterend', otherWrap);
+            }
+        }
+
+        function syncQualificationOther(focusIfShown = false) {
+            const val = (qualControl.value || '').trim().toLowerCase();
+            const isOther = val === 'other' || val === 'others' || val.startsWith('other');
+            const wrap = document.getElementById('qualificationOtherWrapper');
+            if (!wrap || !qualOtherInput) return;
+
+            if (isOther) {
+                wrap.style.display = 'block';
+                qualOtherInput.disabled = false;
+                qualOtherInput.required = true;
+                if (focusIfShown) qualOtherInput.focus();
+            } else {
+                wrap.style.display = 'none';
+                qualOtherInput.required = false;
+                qualOtherInput.value = '';
+            }
+        }
+
+        qualControl.addEventListener('change', () => syncQualificationOther(true));
+        syncQualificationOther(false);
+    }
+
+    // =========================================================================
+    // RULE D: PERMANENT ADDRESS SAME AS CURRENT — NO INPUT REQUIRED WHEN SELECTED
+    // =========================================================================
+    const sameAddrCheck = document.getElementById('sameAsCurrent') ||
+        document.getElementById('sameAddress') ||
+        Array.from(form.querySelectorAll('input[type="checkbox"]')).find(cb => {
+            const hint = `${cb.id || ''} ${cb.name || ''} ${cb.closest('label')?.textContent || ''} ${cb.parentElement?.textContent || ''}`.toLowerCase();
+            return hint.includes('same');
+        });
+
+    function getResolvedCurrentCity() {
+        const currCityOther = document.getElementById('currCityOther');
+        const currCitySel = document.getElementById('currCitySelect');
+        const currCityCtrl = getFieldControl('CURRENT CITY');
+        if (currCitySel && currCitySel.value === 'Other' && currCityOther && currCityOther.value.trim()) {
+            return currCityOther.value.trim();
+        }
+        return (currCityCtrl ? currCityCtrl.value : (currCitySel ? currCitySel.value : '')).trim();
+    }
+
+    function getPermanentControls() {
+        const list = [];
+        ['PERMANENT FULL ADDRESS', 'PERMANENT STATE', 'PERMANENT CITY', 'PERMANENT ADD PIN CODE'].forEach(col => {
+            form.querySelectorAll(`[name="${CSS.escape(col)}"]`).forEach(el => list.push(el));
+        });
+        ['permFullAddress', 'permStateSelect', 'permCitySelect', 'permCityOther', 'permCityFinal'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el && !list.includes(el)) list.push(el);
+        });
+        return list;
+    }
+
+    function syncPermanentAddressState() {
+        const isSame = Boolean(sameAddrCheck && sameAddrCheck.checked);
+        const permControls = getPermanentControls();
+
+        const currAddrVal = getFieldValue('CURRENT FULL ADDRESS');
+        const currStateVal = getFieldValue('CURRENT STATE');
+        const currCityVal = getResolvedCurrentCity();
+        const currPinVal = getFieldValue('CURRENT ADD PIN CODE');
+
+        if (isSame) {
+            // Copy Current Address values into Permanent Address controls
+            const permAddrCtrl = getFieldControl('PERMANENT FULL ADDRESS');
+            const permStateCtrl = getFieldControl('PERMANENT STATE');
+            const permCityCtrl = getFieldControl('PERMANENT CITY');
+            const permCitySel = document.getElementById('permCitySelect');
+            const permCityOther = document.getElementById('permCityOther');
+            const permPinCtrl = getFieldControl('PERMANENT ADD PIN CODE');
+
+            if (permAddrCtrl) permAddrCtrl.value = currAddrVal;
+
+            if (permStateCtrl) {
+                permStateCtrl.value = currStateVal;
+                permStateCtrl.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            if (permCitySel) {
+                const hasOpt = Array.from(permCitySel.options).some(o => o.value === currCityVal);
+                if (hasOpt) {
+                    permCitySel.value = currCityVal;
+                    if (permCityOther) {
+                        permCityOther.style.display = 'none';
+                        permCityOther.value = '';
+                    }
+                } else if (currCityVal) {
+                    const hasOther = Array.from(permCitySel.options).some(o => o.value === 'Other');
+                    if (hasOther) {
+                        permCitySel.value = 'Other';
+                        if (permCityOther) {
+                            permCityOther.style.display = 'block';
+                            permCityOther.value = currCityVal;
+                        }
+                    } else {
+                        const opt = document.createElement('option');
+                        opt.value = currCityVal;
+                        opt.textContent = currCityVal;
+                        permCitySel.appendChild(opt);
+                        permCitySel.value = currCityVal;
+                    }
+                }
+            }
+
+            if (permCityCtrl) permCityCtrl.value = currCityVal;
+            if (permPinCtrl) permPinCtrl.value = currPinVal;
+
+            // Remove required and lock Permanent Address inputs so no input is needed
+            permControls.forEach(el => {
+                el.required = false;
+                el.removeAttribute('required');
+                if (el.type === 'hidden') return;
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.readOnly = true;
+                }
+                el.tabIndex = -1;
+                el.style.pointerEvents = 'none';
+                el.style.background = '#e2e8f0';
+                el.style.color = '#334155';
+            });
+        } else {
+            // Re-enable Permanent Address controls & restore required on visible fields
+            permControls.forEach(el => {
+                if (el.type === 'hidden') return;
+                if (el.id === 'permCityOther' && el.style.display === 'none') {
+                    el.required = false;
+                    return;
+                }
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+                    el.readOnly = false;
+                }
+                el.required = true;
+                el.tabIndex = 0;
+                el.style.pointerEvents = 'auto';
+                el.style.background = '#ffffff';
+                el.style.color = '#0f172a';
+            });
+        }
+    }
+
+    if (sameAddrCheck) {
+        sameAddrCheck.addEventListener('change', syncPermanentAddressState);
+        ['CURRENT FULL ADDRESS', 'CURRENT STATE', 'CURRENT CITY', 'CURRENT ADD PIN CODE'].forEach(col => {
+            form.querySelectorAll(`[name="${CSS.escape(col)}"]`).forEach(el => {
+                el.addEventListener('input', () => { if (sameAddrCheck.checked) syncPermanentAddressState(); });
+                el.addEventListener('change', () => { if (sameAddrCheck.checked) syncPermanentAddressState(); });
+            });
+        });
+        ['currCitySelect', 'currCityOther'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', () => { if (sameAddrCheck.checked) syncPermanentAddressState(); });
+                el.addEventListener('change', () => { if (sameAddrCheck.checked) syncPermanentAddressState(); });
+            }
+        });
+        syncPermanentAddressState();
+    }
+
+    // =========================================================================
+    // RULE E: CONDITIONAL "NA" AUTO-FILLS (MARITAL, EXPERIENCE, DRA)
+    // =========================================================================
     function syncMaritalSpouse() {
         const spouseEl = getFieldControl('HUSBAND / WIFE NAME');
         if (!spouseEl) return;
@@ -618,7 +964,7 @@
         if (status === 'single' || status === 'unmarried') {
             spouseEl.disabled = false;
             spouseEl.readOnly = true;
-            spouseEl.required = true;
+            spouseEl.required = false;
             spouseEl.value = 'NA';
             spouseEl.style.background = '#e2e8f0';
             spouseEl.style.color = '#334155';
@@ -640,7 +986,7 @@
             expDomainEl.disabled = false;
             if (expDomainEl.tagName === 'INPUT') {
                 expDomainEl.readOnly = true;
-                expDomainEl.required = true;
+                expDomainEl.required = false;
                 expDomainEl.value = 'NA';
                 expDomainEl.style.background = '#e2e8f0';
                 expDomainEl.style.color = '#334155';
@@ -664,7 +1010,7 @@
         if (draStatus === 'no') {
             draNumEl.disabled = false;
             draNumEl.readOnly = true;
-            draNumEl.required = true;
+            draNumEl.required = false;
             draNumEl.value = 'NA';
             draNumEl.style.background = '#e2e8f0';
             draNumEl.style.color = '#334155';
@@ -678,7 +1024,7 @@
         } else {
             draNumEl.disabled = false;
             draNumEl.readOnly = false;
-            draNumEl.required = true;
+            draNumEl.required = false;
             if (draNumEl.value === 'NA') draNumEl.value = '';
             draNumEl.style.background = '#ffffff';
             draNumEl.style.color = '#0f172a';
@@ -693,6 +1039,9 @@
     syncExperienceDomain();
     syncDraFields();
 
+    // =========================================================================
+    // SUBMIT PAYLOAD COLLECTION & VALIDATION INTERCEPTOR
+    // =========================================================================
     function collectAllFormValues() {
         const result = {};
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
@@ -710,6 +1059,26 @@
             if (val !== '' || result[col] === undefined) {
                 result[col] = val;
             }
+        }
+
+        // Resolve Highest Qualification if "Other" was selected
+        const qVal = (result['HIGHEST QUALIFICATION'] || '').trim().toLowerCase();
+        if (qVal === 'other' || qVal === 'others' || qVal.startsWith('other')) {
+            const customQual = qualOtherInput ? qualOtherInput.value.trim() : '';
+            result['HIGHEST QUALIFICATION'] = customQual;
+        }
+
+        // Guarantee Permanent Address matches Current Address when "Same as Current" is checked
+        if (sameAddrCheck && sameAddrCheck.checked) {
+            result['PERMANENT FULL ADDRESS'] = result['CURRENT FULL ADDRESS'] || getFieldValue('CURRENT FULL ADDRESS');
+            result['PERMANENT STATE'] = result['CURRENT STATE'] || getFieldValue('CURRENT STATE');
+            result['PERMANENT CITY'] = result['CURRENT CITY'] || getResolvedCurrentCity();
+            result['PERMANENT ADD PIN CODE'] = result['CURRENT ADD PIN CODE'] || getFieldValue('CURRENT ADD PIN CODE');
+        }
+
+        // Keep locked Department intact
+        if (deptEl && lockedDeptValue) {
+            result['DEPARTMENT'] = lockedDeptValue;
         }
 
         if (!result['Email address']) {
@@ -731,6 +1100,7 @@
         if (url.includes('/api/form1') && init && typeof init.body === 'string') {
             try {
                 bindAllControls();
+                if (sameAddrCheck && sameAddrCheck.checked) syncPermanentAddressState();
                 syncMaritalSpouse();
                 syncExperienceDomain();
                 syncDraFields();
@@ -738,6 +1108,15 @@
                 const existingPayload = JSON.parse(init.body);
                 const freshValues = collectAllFormValues();
                 const merged = Object.assign({}, existingPayload, freshValues);
+
+                // Block submission if Highest Qualification = Other but specify input is empty
+                if (!merged['HIGHEST QUALIFICATION'] && qualOtherInput) {
+                    qualOtherInput.focus();
+                    return Promise.resolve(new Response(JSON.stringify({
+                        success: false,
+                        message: 'Please specify your Highest Qualification / Education.'
+                    }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                }
 
                 if (String(merged['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher' && !merged['EXPERIENCE DOMAIN']) {
                     merged['EXPERIENCE DOMAIN'] = 'NA';
@@ -1096,6 +1475,7 @@
 <script id="gh-tunnel-router">
 (function () {
     const origFetch = window.fetch.bind(window);
+    const FALLBACK_NGROK_URL = 'https://diffuser-dreamt-oblivious.ngrok-free.dev';
     let cachedBaseUrl = null;
 
     function renderStatusBanner(ok) {
@@ -1121,21 +1501,23 @@
 
     async function getLiveApiBaseUrl(forceRefresh = false) {
         if (cachedBaseUrl && !forceRefresh) return cachedBaseUrl;
-        const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-        const text = await res.text();
-        const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
-        if (!match || !match[1]) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-        const cleanUrl = match[1].trim().replace(/\/+$/, '');
-        if (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1')) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-        cachedBaseUrl = cleanUrl;
-        return cleanUrl;
+        try {
+            const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
+            if (res.ok) {
+                const text = await res.text();
+                const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+                if (match && match[1]) {
+                    const cleanUrl = match[1].trim().replace(/\/+$/, '');
+                    if (!cleanUrl.includes('localhost') && !cleanUrl.includes('127.0.0.1')) {
+                        cachedBaseUrl = cleanUrl;
+                        return cleanUrl;
+                    }
+                }
+            }
+        } catch (e) {}
+
+        cachedBaseUrl = FALLBACK_NGROK_URL;
+        return cachedBaseUrl;
     }
 
     window.fetch = async function (input, init) {
@@ -1143,13 +1525,7 @@
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            let baseUrl;
-            try {
-                baseUrl = await getLiveApiBaseUrl(false);
-            } catch (cfgErr) {
-                renderStatusBanner(false);
-                throw new Error('Server not connected. Contact admin.');
-            }
+            const baseUrl = await getLiveApiBaseUrl(false);
             const targetUrl = baseUrl + apiMatch[1];
             const nextInit = Object.assign({}, init || {});
             const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
@@ -1157,7 +1533,13 @@
             nextInit.headers = headers;
 
             try {
-                return await origFetch(targetUrl, nextInit);
+                const response = await origFetch(targetUrl, nextInit);
+                const contentType = (response.headers.get('content-type') || '').toLowerCase();
+                if (contentType.includes('text/html')) {
+                    renderStatusBanner(false);
+                    throw new Error('Server not connected. Contact admin.');
+                }
+                return response;
             } catch (networkErr) {
                 renderStatusBanner(false);
                 throw new Error('Server not connected. Contact admin.');
