@@ -289,8 +289,8 @@
                     </select>
                 </div>
                 <div id="draNumberField" class="hidden">
-                    <label>DRA NUMBER OR DRA SEAT NUMBER <span class="req">*</span></label>
-                    <input type="text" name="DRA NUMBER / DRA SEAT NUMBER" id="draNumberInput" style="text-transform:uppercase" placeholder="Enter DRA or Seat Number">
+                    <label>DRA NUMBER <span class="req">*</span></label>
+                    <input type="text" name="DRA NUMBER" id="draNumberInput" style="text-transform:uppercase" placeholder="Enter DRA or Seat Number">
                 </div>
                 <div>
                     <label>PCC <span class="req">*</span></label>
@@ -359,7 +359,7 @@
         if (!hasExp) expDomainInput.value = '';
     });
 
-    // Conditional DRA Number / Seat Number field
+    // Conditional DRA Number field
     const draSelect = document.getElementById('draPass');
     const draNumberField = document.getElementById('draNumberField');
     const draNumberInput = document.getElementById('draNumberInput');
@@ -440,7 +440,7 @@
         if (data['IFSC CODE']) data['IFSC CODE'] = data['IFSC CODE'].toUpperCase();
         data['HUSBAND / WIFE NAME'] = data['HUSBAND / WIFE NAME'] ? data['HUSBAND / WIFE NAME'].toUpperCase() : 'N/A';
         data['EXPERIENCE DOMAIN'] = data['EXPERIENCE DOMAIN'] || 'N/A';
-        data['DRA NUMBER / DRA SEAT NUMBER'] = data['DRA NUMBER / DRA SEAT NUMBER'] ? data['DRA NUMBER / DRA SEAT NUMBER'].toUpperCase() : 'N/A';
+        data['DRA NUMBER'] = data['DRA NUMBER'] ? data['DRA NUMBER'].toUpperCase() : 'N/A';
 
         data['CURRENT ADDRESS'] = `${data['CURRENT HOUSE / STREET']}, ${data['CURRENT AREA / LOCALITY']}, ${data['CURRENT CITY']}, ${data['CURRENT STATE']} - ${data['CURRENT ADD PIN CODE']}`;
         data['PERMANENT ADDRESS'] = `${data['PERMANENT HOUSE / STREET']}, ${data['PERMANENT AREA / LOCALITY']}, ${data['PERMANENT CITY']}, ${data['PERMANENT STATE']} - ${data['PERMANENT ADD PIN CODE']}`;
@@ -490,7 +490,7 @@
     const form = document.querySelector('form');
     if (!form) return;
 
-    // 1. Remove any Bank Account Details inputs/headers from Form 1
+    // 1. Remove any leftover Bank Account Details inputs/headers from Form 1
     function removeBankFieldsFromForm1() {
         const controls = Array.from(form.querySelectorAll('input, select, textarea'));
         for (const el of controls) {
@@ -557,7 +557,7 @@
         { col: 'AADHAAR NO', match: (h) => h.includes('aadhaar') || h.includes('aadhar') },
         { col: 'PAN NO', match: (h) => /\bpan\b/.test(h) || h.includes('pan no') || h.includes('panno') || h.includes('pan_no') },
         { col: 'MARITAL STATUS', match: (h) => h.includes('marital') },
-        { col: 'DRA NUMBER / DRA SEAT NUMBER', match: (h) => h.includes('dra number') || h.includes('seat') || h.includes('drano') || h.includes('dra_no') },
+        { col: 'DRA NUMBER', match: (h) => h.includes('dra number') || h.includes('seat') || h.includes('drano') || h.includes('dra_no') },
         { col: 'DRA PASS', match: (h) => /\bdra\b/.test(h) && !h.includes('number') && !h.includes('seat') },
         { col: 'PCC', match: (h) => /\bpcc\b/.test(h) || h.includes('police') },
         { col: 'DISTANCE FROM HOME', match: (h) => h.includes('distance') }
@@ -643,80 +643,85 @@
     }
 
     // =========================================================================
-    // RULE A: RESTORE & MAINTAIN DESIGNATION FIELD (NO "OTHER" OPTION)
+    // RULE A: DESIGNATION VISIBLE (NO "OTHER" OPTION OR EXTRA TEXT BOX)
     // =========================================================================
     const deptEl = document.getElementById('departmentInput') || getFieldControl('DEPARTMENT');
-
-    // Remove ONLY standalone "Other Designation" text inputs (never remove parent wrappers)
-    Array.from(form.querySelectorAll('input, textarea')).forEach(inp => {
-        const hint = `${inp.id || ''} ${inp.name || ''} ${inp.placeholder || ''}`.toLowerCase();
-        if (hint.includes('designation') && hint.includes('other')) {
-            inp.remove();
-        }
-    });
-
     let desigSelect = document.getElementById('designationSelect') ||
         Array.from(form.querySelectorAll('select')).find(s => detectColumn(s) === 'DESIGNATION');
 
-    // If Designation dropdown was removed earlier, rebuild and insert it right before Department
+    Array.from(form.querySelectorAll('input, textarea')).forEach(inp => {
+        const hint = `${inp.id || ''} ${inp.name || ''} ${inp.placeholder || ''}`.toLowerCase();
+        if (hint.includes('designation') && hint.includes('other')) {
+            if (inp.id) {
+                try {
+                    const lbl = document.querySelector(`label[for="${CSS.escape(inp.id)}"]`);
+                    if (lbl) lbl.remove();
+                } catch (e) {}
+            }
+            const immediateParent = inp.parentElement;
+            inp.remove();
+            if (immediateParent && immediateParent !== form && immediateParent.children.length === 0 && immediateParent.textContent.trim() === '') {
+                immediateParent.remove();
+            }
+        }
+    });
+
     if (!desigSelect) {
         const deptWrapper = deptEl ? (deptEl.closest('.form-group, .field, .input-group') || deptEl.parentElement) : null;
-        const refInput = deptEl || form.querySelector('select, input[type="text"]');
-        const refStyle = refInput ? window.getComputedStyle(refInput) : null;
-        const refLabel = deptWrapper ? deptWrapper.querySelector('label') : form.querySelector('label');
-        const refLabelStyle = refLabel ? window.getComputedStyle(refLabel) : null;
+        const refInput = deptEl || form.querySelector('input, select');
+        const cs = refInput ? window.getComputedStyle(refInput) : null;
 
-        const desigWrapper = document.createElement('div');
-        if (deptWrapper && deptWrapper.className) {
-            desigWrapper.className = deptWrapper.className;
-        } else {
-            desigWrapper.style.marginBottom = '14px';
-        }
+        const dWrap = document.createElement('div');
+        dWrap.className = deptWrapper && deptWrapper.className ? deptWrapper.className : 'form-group';
+        dWrap.style.marginBottom = '14px';
 
-        const lbl = document.createElement('label');
-        lbl.setAttribute('for', 'designationSelect');
-        if (refLabel && refLabel.className) lbl.className = refLabel.className;
-        if (refLabelStyle) {
-            lbl.style.display = 'block';
-            lbl.style.fontSize = refLabelStyle.fontSize || '12px';
-            lbl.style.fontWeight = refLabelStyle.fontWeight || '700';
-            lbl.style.color = refLabelStyle.color || '#334155';
-            lbl.style.marginBottom = refLabelStyle.marginBottom || '5px';
-        }
-        lbl.innerHTML = 'DESIGNATION <span style="color:#dc2626;">*</span>';
+        const dLbl = document.createElement('label');
+        dLbl.setAttribute('for', 'designationSelect');
+        dLbl.style.cssText = 'display:block; font-size:12px; font-weight:700; color:#334155; margin-bottom:5px; text-transform:uppercase;';
+        dLbl.innerHTML = 'Designation <span style="color:#dc2626;">*</span>';
 
         desigSelect = document.createElement('select');
         desigSelect.id = 'designationSelect';
         desigSelect.name = 'DESIGNATION';
         desigSelect.required = true;
-        if (refInput && refInput.className) desigSelect.className = refInput.className;
         desigSelect.style.width = '100%';
-        desigSelect.style.padding = (refStyle && refStyle.padding && refStyle.padding !== '0px') ? refStyle.padding : '10px 12px';
-        desigSelect.style.border = (refStyle && refStyle.borderTopWidth !== '0px')
-            ? `${refStyle.borderTopWidth} ${refStyle.borderTopStyle} ${refStyle.borderTopColor}`
+        desigSelect.style.padding = (cs && cs.padding && cs.padding !== '0px') ? cs.padding : '10px 12px';
+        desigSelect.style.border = (cs && cs.borderTopWidth !== '0px')
+            ? `${cs.borderTopWidth} ${cs.borderTopStyle} ${cs.borderTopColor}`
             : '1px solid #cbd5e1';
-        desigSelect.style.borderRadius = (refStyle && refStyle.borderRadius) ? refStyle.borderRadius : '7px';
-        desigSelect.style.fontSize = (refStyle && refStyle.fontSize) ? refStyle.fontSize : '13.5px';
+        desigSelect.style.borderRadius = (cs && cs.borderRadius) ? cs.borderRadius : '7px';
+        desigSelect.style.fontSize = (cs && cs.fontSize) ? cs.fontSize : '13.5px';
         desigSelect.style.backgroundColor = '#ffffff';
         desigSelect.style.color = '#0f172a';
         desigSelect.style.boxSizing = 'border-box';
 
-        desigSelect.innerHTML = `
-            <option value="">-- Select Designation --</option>
-            <option value="Associate (TC)">Associate (TC)</option>
-            <option value="Account Officer (Field)">Account Officer (Field)</option>
-        `;
+        [
+            { val: '', text: '-- Select Designation --' },
+            { val: 'Associate (TC)', text: 'Associate (TC)' },
+            { val: 'Account Officer (Field)', text: 'Account Officer (Field)' }
+        ].forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o.val;
+            opt.textContent = o.text;
+            desigSelect.appendChild(opt);
+        });
 
-        desigWrapper.appendChild(lbl);
-        desigWrapper.appendChild(desigSelect);
+        dWrap.appendChild(dLbl);
+        dWrap.appendChild(desigSelect);
 
         if (deptWrapper && deptWrapper.parentNode) {
-            deptWrapper.parentNode.insertBefore(desigWrapper, deptWrapper);
+            deptWrapper.parentNode.insertBefore(dWrap, deptWrapper);
         } else {
-            form.insertBefore(desigWrapper, form.firstChild);
+            form.insertBefore(dWrap, form.firstChild);
         }
     } else {
-        // Strip any "Other" option from existing Designation dropdown
+        const dContainer = desigSelect.closest('.form-group, .field, .input-group') || desigSelect.parentElement;
+        if (dContainer && dContainer !== form) dContainer.style.display = '';
+        desigSelect.style.display = '';
+        desigSelect.disabled = false;
+        desigSelect.required = true;
+        desigSelect.setAttribute('name', 'DESIGNATION');
+
         Array.from(desigSelect.options).forEach(opt => {
             const v = (opt.value || '').trim().toLowerCase();
             const t = (opt.textContent || '').trim().toLowerCase();
@@ -724,19 +729,15 @@
                 opt.remove();
             }
         });
-        desigSelect.setAttribute('name', 'DESIGNATION');
-        desigSelect.required = true;
-        desigSelect.style.display = '';
     }
 
-    // Keep any hidden designationFinal synced with designationSelect
-    const desigHidden = document.getElementById('designationFinal');
-    if (desigHidden && desigHidden !== desigSelect) {
-        desigHidden.value = desigSelect.value;
+    const hiddenDesigFinal = document.getElementById('designationFinal');
+    if (hiddenDesigFinal && hiddenDesigFinal !== desigSelect) {
+        hiddenDesigFinal.removeAttribute('name');
     }
 
     // =========================================================================
-    // RULE B: DEPARTMENT — AUTO-FILLED FROM DESIGNATION & STRICTLY LOCKED
+    // RULE B: DEPARTMENT LOCKED SO IT CANNOT BE CHANGED
     // =========================================================================
     let lockedDeptValue = deptEl ? (deptEl.value || '').trim() : '';
 
@@ -757,26 +758,39 @@
         deptEl.style.cursor = 'not-allowed';
     }
 
-    function syncDepartmentFromDesignation() {
-        if (desigHidden && desigHidden !== desigSelect && desigSelect) {
-            desigHidden.value = desigSelect.value;
-        }
+    function setLockedDeptValue(val) {
         if (!deptEl) return;
-        const dText = desigSelect ? (desigSelect.value || '').trim().toLowerCase() : '';
-        if (!dText) {
-            deptEl.value = '';
-        } else if (dText.includes('tc') || dText.includes('tele')) {
-            deptEl.value = 'Telecalling';
-        } else if (dText.includes('field') || dText.includes('account officer')) {
-            deptEl.value = 'Field Operations';
+        if (deptEl.tagName === 'SELECT') {
+            if (val && !Array.from(deptEl.options).some(o => o.value === val)) {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                deptEl.appendChild(opt);
+            }
         }
-        lockedDeptValue = (deptEl.value || '').trim();
-        enforceDepartmentLock();
+        deptEl.value = val;
+        lockedDeptValue = val;
+    }
+
+    function syncDepartmentFromDesignation() {
+        if (!deptEl) return;
+        setTimeout(() => {
+            let mappedDept = '';
+            if (desigSelect) {
+                const dText = (desigSelect.value || '').toLowerCase();
+                if (dText.includes('tc') || dText.includes('tele')) {
+                    mappedDept = 'Remote Connect';
+                } else if (dText.includes('field') || dText.includes('account officer')) {
+                    mappedDept = 'Smart Collect';
+                }
+            }
+            setLockedDeptValue(mappedDept);
+            enforceDepartmentLock();
+        }, 0);
     }
 
     if (deptEl) {
         enforceDepartmentLock();
-
         ['keydown', 'keypress', 'beforeinput', 'paste', 'drop', 'mousedown', 'focus'].forEach(evtName => {
             deptEl.addEventListener(evtName, (e) => {
                 e.preventDefault();
@@ -784,7 +798,6 @@
                 if (typeof deptEl.blur === 'function') deptEl.blur();
             }, true);
         });
-
         ['input', 'change'].forEach(evtName => {
             deptEl.addEventListener(evtName, (e) => {
                 if (e.isTrusted) {
@@ -797,52 +810,39 @@
                 enforceDepartmentLock();
             }, true);
         });
-    }
-
-    if (desigSelect) {
-        desigSelect.addEventListener('change', syncDepartmentFromDesignation);
-        syncDepartmentFromDesignation();
+        if (desigSelect) {
+            desigSelect.addEventListener('change', syncDepartmentFromDesignation);
+            syncDepartmentFromDesignation();
+        }
     }
 
     // =========================================================================
-    // RULE C: DISTANCE FROM HOME — MAXIMUM 2 DIGITS ONLY (0 TO 99)
+    // RULE C: DISTANCE FROM HOME — NUMERIC ONLY, MAX 2 DIGITS (0-99)
     // =========================================================================
     const distEl = getFieldControl('DISTANCE FROM HOME');
     if (distEl) {
-        if (distEl.type === 'number') {
-            distEl.type = 'text';
-        }
+        try { distEl.type = 'text'; } catch (e) {}
         distEl.setAttribute('inputmode', 'numeric');
         distEl.setAttribute('maxlength', '2');
-        distEl.setAttribute('pattern', '[0-9]{1,2}');
+        distEl.setAttribute('pattern', '^[0-9]{1,2}$');
+        distEl.setAttribute('title', 'Enter distance in km (maximum 2 digits, 0-99)');
         distEl.required = true;
-        if (!distEl.placeholder) {
-            distEl.placeholder = 'e.g. 12 (max 2 digits)';
+
+        function sanitizeDistance() {
+            const cleaned = String(distEl.value || '').replace(/\D/g, '').slice(0, 2);
+            if (distEl.value !== cleaned) distEl.value = cleaned;
         }
-
-        const sanitizeDistance = () => {
-            const clean = (distEl.value || '').replace(/\D/g, '').slice(0, 2);
-            if (distEl.value !== clean) {
-                distEl.value = clean;
-            }
-        };
-
-        sanitizeDistance();
         distEl.addEventListener('input', sanitizeDistance);
         distEl.addEventListener('paste', () => setTimeout(sanitizeDistance, 0));
         distEl.addEventListener('keydown', (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            const allowedNav = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
-            if (allowedNav.includes(e.key)) return;
-            if (!/^[0-9]$/.test(e.key)) {
-                e.preventDefault();
-                return;
-            }
-            const hasSelection = (distEl.selectionEnd || 0) > (distEl.selectionStart || 0);
-            if (!hasSelection && (distEl.value || '').length >= 2) {
-                e.preventDefault();
-            }
+            const navKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (navKeys.includes(e.key)) return;
+            if (!/^[0-9]$/.test(e.key)) { e.preventDefault(); return; }
+            const hasSelection = (distEl.selectionEnd - distEl.selectionStart) > 0;
+            if (!hasSelection && distEl.value.length >= 2) e.preventDefault();
         });
+        sanitizeDistance();
     }
 
     // =========================================================================
@@ -857,7 +857,6 @@
             const t = (o.textContent || '').trim().toLowerCase();
             return v === 'other' || v === 'others' || t === 'other' || t === 'others' || t.startsWith('other');
         });
-
         if (!existingOtherOpt) {
             const opt = document.createElement('option');
             opt.value = 'Other';
@@ -920,7 +919,6 @@
                 qualOtherInput.value = '';
             }
         }
-
         qualControl.addEventListener('change', () => syncQualificationOther(true));
         syncQualificationOther(false);
     }
@@ -975,7 +973,6 @@
             const permPinCtrl = getFieldControl('PERMANENT ADD PIN CODE');
 
             if (permAddrCtrl) permAddrCtrl.value = currAddrVal;
-
             if (permStateCtrl) {
                 permStateCtrl.value = currStateVal;
                 permStateCtrl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -985,18 +982,12 @@
                 const hasOpt = Array.from(permCitySel.options).some(o => o.value === currCityVal);
                 if (hasOpt) {
                     permCitySel.value = currCityVal;
-                    if (permCityOther) {
-                        permCityOther.style.display = 'none';
-                        permCityOther.value = '';
-                    }
+                    if (permCityOther) { permCityOther.style.display = 'none'; permCityOther.value = ''; }
                 } else if (currCityVal) {
                     const hasOther = Array.from(permCitySel.options).some(o => o.value === 'Other');
                     if (hasOther) {
                         permCitySel.value = 'Other';
-                        if (permCityOther) {
-                            permCityOther.style.display = 'block';
-                            permCityOther.value = currCityVal;
-                        }
+                        if (permCityOther) { permCityOther.style.display = 'block'; permCityOther.value = currCityVal; }
                     } else {
                         const opt = document.createElement('option');
                         opt.value = currCityVal;
@@ -1014,9 +1005,7 @@
                 el.required = false;
                 el.removeAttribute('required');
                 if (el.type === 'hidden') return;
-                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-                    el.readOnly = true;
-                }
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.readOnly = true;
                 el.tabIndex = -1;
                 el.style.pointerEvents = 'none';
                 el.style.background = '#e2e8f0';
@@ -1029,9 +1018,7 @@
                     el.required = false;
                     return;
                 }
-                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
-                    el.readOnly = false;
-                }
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') el.readOnly = false;
                 el.required = true;
                 el.tabIndex = 0;
                 el.style.pointerEvents = 'auto';
@@ -1060,7 +1047,74 @@
     }
 
     // =========================================================================
-    // RULE F: CONDITIONAL "NA" AUTO-FILLS (MARITAL, EXPERIENCE, DRA)
+    // RULE F: DRA NUMBER — NUMERIC ONLY, MANDATORY 9 DIGITS (OR "NA" IF DRA=NO)
+    // =========================================================================
+    const draNumEl = getFieldControl('DRA NUMBER');
+    if (draNumEl) {
+        draNumEl.setAttribute('name', 'DRA NUMBER');
+        try { draNumEl.type = 'text'; } catch (e) {}
+        draNumEl.setAttribute('inputmode', 'numeric');
+        draNumEl.setAttribute('maxlength', '9');
+        draNumEl.setAttribute('pattern', '^[0-9]{9}$');
+        draNumEl.setAttribute('placeholder', 'Enter 9-digit DRA Number');
+        draNumEl.setAttribute('title', 'Enter mandatory 9-digit numeric DRA Number');
+
+        let draLbl = null;
+        if (draNumEl.id) {
+            try { draLbl = document.querySelector(`label[for="${CSS.escape(draNumEl.id)}"]`); } catch (e) {}
+        }
+        if (!draLbl) {
+            const wrap = draNumEl.closest('.form-group, .field, .input-group') || draNumEl.parentElement;
+            if (wrap) draLbl = wrap.querySelector('label');
+        }
+        if (draLbl && /dra/i.test(draLbl.textContent || '')) {
+            draLbl.innerHTML = 'DRA Number <span style="color:#dc2626;">*</span>';
+        }
+
+        function sanitizeDraNumber() {
+            if (draNumEl.readOnly) return;
+            const cleaned = String(draNumEl.value || '').replace(/\D/g, '').slice(0, 9);
+            if (draNumEl.value !== cleaned) draNumEl.value = cleaned;
+        }
+        draNumEl.addEventListener('input', sanitizeDraNumber);
+        draNumEl.addEventListener('paste', () => setTimeout(sanitizeDraNumber, 0));
+        draNumEl.addEventListener('keydown', (e) => {
+            if (draNumEl.readOnly) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const navKeys = ['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End'];
+            if (navKeys.includes(e.key)) return;
+            if (!/^[0-9]$/.test(e.key)) { e.preventDefault(); return; }
+            const hasSelection = (draNumEl.selectionEnd - draNumEl.selectionStart) > 0;
+            if (!hasSelection && draNumEl.value.length >= 9) e.preventDefault();
+        });
+    }
+
+    function syncDraFields() {
+        const el = getFieldControl('DRA NUMBER');
+        if (!el) return;
+        const draStatus = getFieldValue('DRA PASS').toLowerCase();
+        if (draStatus === 'no') {
+            el.disabled = false;
+            el.readOnly = true;
+            el.required = false;
+            el.removeAttribute('pattern');
+            el.value = 'NA';
+            el.style.background = '#e2e8f0';
+            el.style.color = '#334155';
+        } else {
+            el.disabled = false;
+            el.readOnly = false;
+            el.required = true;
+            el.setAttribute('pattern', '^[0-9]{9}$');
+            if (el.value === 'NA') el.value = '';
+            el.value = String(el.value || '').replace(/\D/g, '').slice(0, 9);
+            el.style.background = '#ffffff';
+            el.style.color = '#0f172a';
+        }
+    }
+
+    // =========================================================================
+    // RULE G: MARITAL STATUS & EXPERIENCE DOMAIN CONDITIONAL "NA"
     // =========================================================================
     function syncMaritalSpouse() {
         const spouseEl = getFieldControl('HUSBAND / WIFE NAME');
@@ -1105,34 +1159,6 @@
                 expDomainEl.style.background = '#ffffff';
                 expDomainEl.style.color = '#0f172a';
             }
-        }
-    }
-
-    function syncDraFields() {
-        const draNumEl = getFieldControl('DRA NUMBER / DRA SEAT NUMBER');
-        if (!draNumEl) return;
-        const draStatus = getFieldValue('DRA PASS').toLowerCase();
-        if (draStatus === 'no') {
-            draNumEl.disabled = false;
-            draNumEl.readOnly = true;
-            draNumEl.required = false;
-            draNumEl.value = 'NA';
-            draNumEl.style.background = '#e2e8f0';
-            draNumEl.style.color = '#334155';
-        } else if (draStatus === 'yes' || draStatus === 'appeared') {
-            draNumEl.disabled = false;
-            draNumEl.readOnly = false;
-            draNumEl.required = true;
-            if (draNumEl.value === 'NA') draNumEl.value = '';
-            draNumEl.style.background = '#ffffff';
-            draNumEl.style.color = '#0f172a';
-        } else {
-            draNumEl.disabled = false;
-            draNumEl.readOnly = false;
-            draNumEl.required = false;
-            if (draNumEl.value === 'NA') draNumEl.value = '';
-            draNumEl.style.background = '#ffffff';
-            draNumEl.style.color = '#0f172a';
         }
     }
 
@@ -1220,15 +1246,15 @@
                     if (desigSelect) desigSelect.focus();
                     return Promise.resolve(new Response(JSON.stringify({
                         success: false,
-                        message: 'Please select a Designation before submitting.'
+                        message: 'Please select a Designation.'
                     }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
                 }
 
-                if (!/^[0-9]{1,2}$/.test(String(merged['DISTANCE FROM HOME'] || '').trim())) {
+                if (!/^[0-9]{1,2}$/.test(String(merged['DISTANCE FROM HOME'] || ''))) {
                     if (distEl) distEl.focus();
                     return Promise.resolve(new Response(JSON.stringify({
                         success: false,
-                        message: 'Distance From Home must be a 1 or 2 digit number (0 to 99).'
+                        message: 'Distance from Home must be 1 or 2 digits only (0-99).'
                     }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
                 }
 
@@ -1240,15 +1266,28 @@
                     }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
                 }
 
+                const draPassVal = String(merged['DRA PASS'] || '').trim().toLowerCase();
+                if (draPassVal === 'no') {
+                    merged['DRA NUMBER'] = 'NA';
+                } else {
+                    const cleanDra = String(merged['DRA NUMBER'] || '').replace(/\D/g, '');
+                    merged['DRA NUMBER'] = cleanDra;
+                    if (!/^[0-9]{9}$/.test(cleanDra)) {
+                        const el = getFieldControl('DRA NUMBER');
+                        if (el) el.focus();
+                        return Promise.resolve(new Response(JSON.stringify({
+                            success: false,
+                            message: 'DRA Number is mandatory and must be exactly 9 numeric digits.'
+                        }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                    }
+                }
+
                 if (String(merged['TOTAL EXPERIENCE'] || '').trim().toLowerCase() === 'fresher' && !merged['EXPERIENCE DOMAIN']) {
                     merged['EXPERIENCE DOMAIN'] = 'NA';
                 }
                 const mStatus = String(merged['MARITAL STATUS'] || '').trim().toLowerCase();
                 if (mStatus === 'single' || mStatus === 'unmarried') {
                     merged['HUSBAND / WIFE NAME'] = 'NA';
-                }
-                if (String(merged['DRA PASS'] || '').trim().toLowerCase() === 'no') {
-                    merged['DRA NUMBER / DRA SEAT NUMBER'] = 'NA';
                 }
 
                 init = Object.assign({}, init, { body: JSON.stringify(merged) });
