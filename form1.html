@@ -557,8 +557,8 @@
         { col: 'AADHAAR NO', match: (h) => h.includes('aadhaar') || h.includes('aadhar') },
         { col: 'PAN NO', match: (h) => /\bpan\b/.test(h) || h.includes('pan no') || h.includes('panno') || h.includes('pan_no') },
         { col: 'MARITAL STATUS', match: (h) => h.includes('marital') },
-        { col: 'DRA NUMBER', match: (h) => h.includes('dra number') || h.includes('seat') || h.includes('drano') || h.includes('dra_no') },
-        { col: 'DRA PASS', match: (h) => /\bdra\b/.test(h) && !h.includes('number') && !h.includes('seat') },
+        { col: 'DRA NUMBER', match: (h, el) => (el.tagName === 'INPUT' && el.type !== 'radio' && el.type !== 'checkbox' && /\bdra\b/.test(h)) || h.includes('dra number') || /\bdra\s*no\b/.test(h) || h.includes('seat') || h.includes('drano') || h.includes('dra_no') },
+        { col: 'DRA PASS', match: (h, el) => (el.tagName === 'SELECT' || el.type === 'radio') && /\bdra\b/.test(h) },
         { col: 'PCC', match: (h) => /\bpcc\b/.test(h) || h.includes('police') },
         { col: 'DISTANCE FROM HOME', match: (h) => h.includes('distance') }
     ];
@@ -1049,7 +1049,11 @@
     // =========================================================================
     // RULE F: DRA NUMBER — NUMERIC ONLY, MANDATORY 9 DIGITS (OR "NA" IF DRA=NO)
     // =========================================================================
-    const draNumEl = getFieldControl('DRA NUMBER');
+    const draNumEl = getFieldControl('DRA NUMBER') ||
+        Array.from(form.querySelectorAll('input')).find(inp => {
+            if (inp.type === 'hidden' || inp.type === 'radio' || inp.type === 'checkbox' || inp.type === 'submit' || inp.type === 'button') return false;
+            return /\bdra\b/.test(getControlHint(inp));
+        });
     if (draNumEl) {
         draNumEl.setAttribute('name', 'DRA NUMBER');
         try { draNumEl.type = 'text'; } catch (e) {}
@@ -1270,7 +1274,7 @@
                 if (draPassVal === 'no') {
                     merged['DRA NUMBER'] = 'NA';
                 } else {
-                    const cleanDra = String(merged['DRA NUMBER'] || '').replace(/\D/g, '');
+                    const rawDomDra = (draNumEl && !draNumEl.readOnly) ? draNumEl.value : merged['DRA NUMBER']; const cleanDra = String(rawDomDra || '').replace(/\D/g, '');
                     merged['DRA NUMBER'] = cleanDra;
                     if (!/^[0-9]{9}$/.test(cleanDra)) {
                         const el = getFieldControl('DRA NUMBER');
