@@ -1,34 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="safe-json-guard">
-(function () {
-    // Prevent raw "Unexpected token '<'" errors if a proxy, tunnel, or 404 returns HTML instead of JSON
-    const origJson = Response.prototype.json;
-    Response.prototype.json = async function () {
-        const rawText = await this.text();
-        const trimmed = (rawText || '').trim();
-        if (!trimmed || trimmed.startsWith('<')) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-        try {
-            return JSON.parse(trimmed);
-        } catch (err) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-    };
-
-    // Ensure links to form2.html / form3.html resolve cleanly on GitHub Pages subpaths
-    document.addEventListener('click', function (e) {
-        const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (!link) return;
-        const href = link.getAttribute('href') || '';
-        if (/^\/(form[123]\.html(?:\?.*)?)$/i.test(href)) {
-            link.setAttribute('href', href.replace(/^\/+/, ''));
-        }
-    }, true);
-})();
-</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Candidate Onboarding — Form 1</title>
@@ -1124,7 +1096,6 @@
 <script id="gh-tunnel-router">
 (function () {
     const origFetch = window.fetch.bind(window);
-    const FALLBACK_NGROK_URL = 'https://diffuser-dreamt-oblivious.ngrok-free.dev';
     let cachedBaseUrl = null;
 
     function renderStatusBanner(ok) {
@@ -1150,23 +1121,21 @@
 
     async function getLiveApiBaseUrl(forceRefresh = false) {
         if (cachedBaseUrl && !forceRefresh) return cachedBaseUrl;
-        try {
-            const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
-            if (res.ok) {
-                const text = await res.text();
-                const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
-                if (match && match[1]) {
-                    const cleanUrl = match[1].trim().replace(/\/+$/, '');
-                    if (!cleanUrl.includes('localhost') && !cleanUrl.includes('127.0.0.1')) {
-                        cachedBaseUrl = cleanUrl;
-                        return cleanUrl;
-                    }
-                }
-            }
-        } catch (e) {}
-
-        cachedBaseUrl = FALLBACK_NGROK_URL;
-        return cachedBaseUrl;
+        const res = await origFetch('config.js?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Server not connected. Contact admin.');
+        }
+        const text = await res.text();
+        const match = text.match(/API_BASE_URL\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+        if (!match || !match[1]) {
+            throw new Error('Server not connected. Contact admin.');
+        }
+        const cleanUrl = match[1].trim().replace(/\/+$/, '');
+        if (cleanUrl.includes('localhost') || cleanUrl.includes('127.0.0.1')) {
+            throw new Error('Server not connected. Contact admin.');
+        }
+        cachedBaseUrl = cleanUrl;
+        return cleanUrl;
     }
 
     window.fetch = async function (input, init) {
@@ -1174,7 +1143,13 @@
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            const baseUrl = await getLiveApiBaseUrl(false);
+            let baseUrl;
+            try {
+                baseUrl = await getLiveApiBaseUrl(false);
+            } catch (cfgErr) {
+                renderStatusBanner(false);
+                throw new Error('Server not connected. Contact admin.');
+            }
             const targetUrl = baseUrl + apiMatch[1];
             const nextInit = Object.assign({}, init || {});
             const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
@@ -1182,13 +1157,7 @@
             nextInit.headers = headers;
 
             try {
-                const response = await origFetch(targetUrl, nextInit);
-                const contentType = (response.headers.get('content-type') || '').toLowerCase();
-                if (contentType.includes('text/html')) {
-                    renderStatusBanner(false);
-                    throw new Error('Server not connected. Contact admin.');
-                }
-                return response;
+                return await origFetch(targetUrl, nextInit);
             } catch (networkErr) {
                 renderStatusBanner(false);
                 throw new Error('Server not connected. Contact admin.');
