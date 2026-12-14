@@ -247,7 +247,7 @@
                         <option value="Postgraduate (M.A / M.Com / M.Sc / MBA / MCA / M.Tech)">Postgraduate (M.A / M.Com / M.Sc / MBA / MCA / M.Tech)</option>
                         <option value="Professional Degree (CA / CS / CMA / LLB / MBBS)">Professional Degree (CA / CS / CMA / LLB / MBBS)</option>
                         <option value="Doctorate (Ph.D.)">Doctorate (Ph.D.)</option>
-                        <option value="Other">Other</option>
+                        
                     </select>
                 </div>
                 <div>
@@ -643,12 +643,80 @@
     }
 
     // =========================================================================
-    // RULE A: DESIGNATION — REMOVE "OTHER" OPTION & ANY RELATED CUSTOM FIELDS
+    // RULE A: RESTORE & MAINTAIN DESIGNATION FIELD (NO "OTHER" OPTION)
     // =========================================================================
-    const desigSelect = document.getElementById('designationSelect') ||
+    const deptEl = document.getElementById('departmentInput') || getFieldControl('DEPARTMENT');
+
+    // Remove ONLY standalone "Other Designation" text inputs (never remove parent wrappers)
+    Array.from(form.querySelectorAll('input, textarea')).forEach(inp => {
+        const hint = `${inp.id || ''} ${inp.name || ''} ${inp.placeholder || ''}`.toLowerCase();
+        if (hint.includes('designation') && hint.includes('other')) {
+            inp.remove();
+        }
+    });
+
+    let desigSelect = document.getElementById('designationSelect') ||
         Array.from(form.querySelectorAll('select')).find(s => detectColumn(s) === 'DESIGNATION');
 
-    if (desigSelect) {
+    // If Designation dropdown was removed earlier, rebuild and insert it right before Department
+    if (!desigSelect) {
+        const deptWrapper = deptEl ? (deptEl.closest('.form-group, .field, .input-group') || deptEl.parentElement) : null;
+        const refInput = deptEl || form.querySelector('select, input[type="text"]');
+        const refStyle = refInput ? window.getComputedStyle(refInput) : null;
+        const refLabel = deptWrapper ? deptWrapper.querySelector('label') : form.querySelector('label');
+        const refLabelStyle = refLabel ? window.getComputedStyle(refLabel) : null;
+
+        const desigWrapper = document.createElement('div');
+        if (deptWrapper && deptWrapper.className) {
+            desigWrapper.className = deptWrapper.className;
+        } else {
+            desigWrapper.style.marginBottom = '14px';
+        }
+
+        const lbl = document.createElement('label');
+        lbl.setAttribute('for', 'designationSelect');
+        if (refLabel && refLabel.className) lbl.className = refLabel.className;
+        if (refLabelStyle) {
+            lbl.style.display = 'block';
+            lbl.style.fontSize = refLabelStyle.fontSize || '12px';
+            lbl.style.fontWeight = refLabelStyle.fontWeight || '700';
+            lbl.style.color = refLabelStyle.color || '#334155';
+            lbl.style.marginBottom = refLabelStyle.marginBottom || '5px';
+        }
+        lbl.innerHTML = 'DESIGNATION <span style="color:#dc2626;">*</span>';
+
+        desigSelect = document.createElement('select');
+        desigSelect.id = 'designationSelect';
+        desigSelect.name = 'DESIGNATION';
+        desigSelect.required = true;
+        if (refInput && refInput.className) desigSelect.className = refInput.className;
+        desigSelect.style.width = '100%';
+        desigSelect.style.padding = (refStyle && refStyle.padding && refStyle.padding !== '0px') ? refStyle.padding : '10px 12px';
+        desigSelect.style.border = (refStyle && refStyle.borderTopWidth !== '0px')
+            ? `${refStyle.borderTopWidth} ${refStyle.borderTopStyle} ${refStyle.borderTopColor}`
+            : '1px solid #cbd5e1';
+        desigSelect.style.borderRadius = (refStyle && refStyle.borderRadius) ? refStyle.borderRadius : '7px';
+        desigSelect.style.fontSize = (refStyle && refStyle.fontSize) ? refStyle.fontSize : '13.5px';
+        desigSelect.style.backgroundColor = '#ffffff';
+        desigSelect.style.color = '#0f172a';
+        desigSelect.style.boxSizing = 'border-box';
+
+        desigSelect.innerHTML = `
+            <option value="">-- Select Designation --</option>
+            <option value="Associate (TC)">Associate (TC)</option>
+            <option value="Account Officer (Field)">Account Officer (Field)</option>
+        `;
+
+        desigWrapper.appendChild(lbl);
+        desigWrapper.appendChild(desigSelect);
+
+        if (deptWrapper && deptWrapper.parentNode) {
+            deptWrapper.parentNode.insertBefore(desigWrapper, deptWrapper);
+        } else {
+            form.insertBefore(desigWrapper, form.firstChild);
+        }
+    } else {
+        // Strip any "Other" option from existing Designation dropdown
         Array.from(desigSelect.options).forEach(opt => {
             const v = (opt.value || '').trim().toLowerCase();
             const t = (opt.textContent || '').trim().toLowerCase();
@@ -658,22 +726,18 @@
         });
         desigSelect.setAttribute('name', 'DESIGNATION');
         desigSelect.required = true;
+        desigSelect.style.display = '';
     }
 
-    // Remove any "Other Designation" input box & wrapper
-    Array.from(form.querySelectorAll('input, textarea')).forEach(inp => {
-        const hint = `${inp.id || ''} ${inp.name || ''} ${inp.placeholder || ''}`.toLowerCase();
-        if (hint.includes('designation') && hint.includes('other')) {
-            const wrap = inp.closest('.form-group, .field, .input-group') || inp.parentElement;
-            if (wrap && wrap !== form) wrap.remove();
-            else inp.remove();
-        }
-    });
+    // Keep any hidden designationFinal synced with designationSelect
+    const desigHidden = document.getElementById('designationFinal');
+    if (desigHidden && desigHidden !== desigSelect) {
+        desigHidden.value = desigSelect.value;
+    }
 
     // =========================================================================
-    // RULE B: DEPARTMENT — LOCKED SO IT CANNOT BE CHANGED ANYHOW
+    // RULE B: DEPARTMENT — AUTO-FILLED FROM DESIGNATION & STRICTLY LOCKED
     // =========================================================================
-    const deptEl = document.getElementById('departmentInput') || getFieldControl('DEPARTMENT');
     let lockedDeptValue = deptEl ? (deptEl.value || '').trim() : '';
 
     function enforceDepartmentLock() {
@@ -694,17 +758,20 @@
     }
 
     function syncDepartmentFromDesignation() {
+        if (desigHidden && desigHidden !== desigSelect && desigSelect) {
+            desigHidden.value = desigSelect.value;
+        }
         if (!deptEl) return;
-        // Let any existing page listener update deptEl first, then capture & lock it
-        setTimeout(() => {
-            if (desigSelect && !deptEl.value.trim()) {
-                const dText = (desigSelect.value || '').toLowerCase();
-                if (dText.includes('tc') || dText.includes('tele')) deptEl.value = 'Telecalling';
-                else if (dText.includes('field') || dText.includes('account officer')) deptEl.value = 'Field Operations';
-            }
-            lockedDeptValue = (deptEl.value || '').trim();
-            enforceDepartmentLock();
-        }, 0);
+        const dText = desigSelect ? (desigSelect.value || '').trim().toLowerCase() : '';
+        if (!dText) {
+            deptEl.value = '';
+        } else if (dText.includes('tc') || dText.includes('tele')) {
+            deptEl.value = 'Telecalling';
+        } else if (dText.includes('field') || dText.includes('account officer')) {
+            deptEl.value = 'Field Operations';
+        }
+        lockedDeptValue = (deptEl.value || '').trim();
+        enforceDepartmentLock();
     }
 
     if (deptEl) {
@@ -730,15 +797,56 @@
                 enforceDepartmentLock();
             }, true);
         });
+    }
 
-        if (desigSelect) {
-            desigSelect.addEventListener('change', syncDepartmentFromDesignation);
-            syncDepartmentFromDesignation();
-        }
+    if (desigSelect) {
+        desigSelect.addEventListener('change', syncDepartmentFromDesignation);
+        syncDepartmentFromDesignation();
     }
 
     // =========================================================================
-    // RULE C: HIGHEST QUALIFICATION — IF "OTHER" SELECTED, SHOW SPECIFY INPUT
+    // RULE C: DISTANCE FROM HOME — MAXIMUM 2 DIGITS ONLY (0 TO 99)
+    // =========================================================================
+    const distEl = getFieldControl('DISTANCE FROM HOME');
+    if (distEl) {
+        if (distEl.type === 'number') {
+            distEl.type = 'text';
+        }
+        distEl.setAttribute('inputmode', 'numeric');
+        distEl.setAttribute('maxlength', '2');
+        distEl.setAttribute('pattern', '[0-9]{1,2}');
+        distEl.required = true;
+        if (!distEl.placeholder) {
+            distEl.placeholder = 'e.g. 12 (max 2 digits)';
+        }
+
+        const sanitizeDistance = () => {
+            const clean = (distEl.value || '').replace(/\D/g, '').slice(0, 2);
+            if (distEl.value !== clean) {
+                distEl.value = clean;
+            }
+        };
+
+        sanitizeDistance();
+        distEl.addEventListener('input', sanitizeDistance);
+        distEl.addEventListener('paste', () => setTimeout(sanitizeDistance, 0));
+        distEl.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const allowedNav = ['Backspace', 'Delete', 'Tab', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'Enter'];
+            if (allowedNav.includes(e.key)) return;
+            if (!/^[0-9]$/.test(e.key)) {
+                e.preventDefault();
+                return;
+            }
+            const hasSelection = (distEl.selectionEnd || 0) > (distEl.selectionStart || 0);
+            if (!hasSelection && (distEl.value || '').length >= 2) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    // =========================================================================
+    // RULE D: HIGHEST QUALIFICATION — IF "OTHER" SELECTED, SHOW SPECIFY INPUT
     // =========================================================================
     const qualControl = getFieldControl('HIGHEST QUALIFICATION');
     let qualOtherInput = document.getElementById('qualificationOtherInput');
@@ -818,7 +926,7 @@
     }
 
     // =========================================================================
-    // RULE D: PERMANENT ADDRESS SAME AS CURRENT — NO INPUT REQUIRED WHEN SELECTED
+    // RULE E: PERMANENT ADDRESS SAME AS CURRENT — NO INPUT REQUIRED WHEN SELECTED
     // =========================================================================
     const sameAddrCheck = document.getElementById('sameAsCurrent') ||
         document.getElementById('sameAddress') ||
@@ -859,7 +967,6 @@
         const currPinVal = getFieldValue('CURRENT ADD PIN CODE');
 
         if (isSame) {
-            // Copy Current Address values into Permanent Address controls
             const permAddrCtrl = getFieldControl('PERMANENT FULL ADDRESS');
             const permStateCtrl = getFieldControl('PERMANENT STATE');
             const permCityCtrl = getFieldControl('PERMANENT CITY');
@@ -903,7 +1010,6 @@
             if (permCityCtrl) permCityCtrl.value = currCityVal;
             if (permPinCtrl) permPinCtrl.value = currPinVal;
 
-            // Remove required and lock Permanent Address inputs so no input is needed
             permControls.forEach(el => {
                 el.required = false;
                 el.removeAttribute('required');
@@ -917,7 +1023,6 @@
                 el.style.color = '#334155';
             });
         } else {
-            // Re-enable Permanent Address controls & restore required on visible fields
             permControls.forEach(el => {
                 if (el.type === 'hidden') return;
                 if (el.id === 'permCityOther' && el.style.display === 'none') {
@@ -955,7 +1060,7 @@
     }
 
     // =========================================================================
-    // RULE E: CONDITIONAL "NA" AUTO-FILLS (MARITAL, EXPERIENCE, DRA)
+    // RULE F: CONDITIONAL "NA" AUTO-FILLS (MARITAL, EXPERIENCE, DRA)
     // =========================================================================
     function syncMaritalSpouse() {
         const spouseEl = getFieldControl('HUSBAND / WIFE NAME');
@@ -1055,20 +1160,23 @@
 
             let val = (el.value || '').trim();
             if (col === 'AADHAAR NO') val = val.replace(/\s+/g, '');
+            if (col === 'DISTANCE FROM HOME') val = val.replace(/\D/g, '').slice(0, 2);
 
             if (val !== '' || result[col] === undefined) {
                 result[col] = val;
             }
         }
 
-        // Resolve Highest Qualification if "Other" was selected
+        if (desigSelect && desigSelect.value.trim()) {
+            result['DESIGNATION'] = desigSelect.value.trim();
+        }
+
         const qVal = (result['HIGHEST QUALIFICATION'] || '').trim().toLowerCase();
         if (qVal === 'other' || qVal === 'others' || qVal.startsWith('other')) {
             const customQual = qualOtherInput ? qualOtherInput.value.trim() : '';
             result['HIGHEST QUALIFICATION'] = customQual;
         }
 
-        // Guarantee Permanent Address matches Current Address when "Same as Current" is checked
         if (sameAddrCheck && sameAddrCheck.checked) {
             result['PERMANENT FULL ADDRESS'] = result['CURRENT FULL ADDRESS'] || getFieldValue('CURRENT FULL ADDRESS');
             result['PERMANENT STATE'] = result['CURRENT STATE'] || getFieldValue('CURRENT STATE');
@@ -1076,7 +1184,6 @@
             result['PERMANENT ADD PIN CODE'] = result['CURRENT ADD PIN CODE'] || getFieldValue('CURRENT ADD PIN CODE');
         }
 
-        // Keep locked Department intact
         if (deptEl && lockedDeptValue) {
             result['DEPARTMENT'] = lockedDeptValue;
         }
@@ -1109,7 +1216,22 @@
                 const freshValues = collectAllFormValues();
                 const merged = Object.assign({}, existingPayload, freshValues);
 
-                // Block submission if Highest Qualification = Other but specify input is empty
+                if (!merged['DESIGNATION']) {
+                    if (desigSelect) desigSelect.focus();
+                    return Promise.resolve(new Response(JSON.stringify({
+                        success: false,
+                        message: 'Please select a Designation before submitting.'
+                    }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                }
+
+                if (!/^[0-9]{1,2}$/.test(String(merged['DISTANCE FROM HOME'] || '').trim())) {
+                    if (distEl) distEl.focus();
+                    return Promise.resolve(new Response(JSON.stringify({
+                        success: false,
+                        message: 'Distance From Home must be a 1 or 2 digit number (0 to 99).'
+                    }), { status: 400, headers: { 'Content-Type': 'application/json' } }));
+                }
+
                 if (!merged['HIGHEST QUALIFICATION'] && qualOtherInput) {
                     qualOtherInput.focus();
                     return Promise.resolve(new Response(JSON.stringify({
