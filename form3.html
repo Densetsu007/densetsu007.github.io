@@ -1,37 +1,34 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script id="safe-json-guard">
-(function () {
-    // Prevent raw "Unexpected token '<'" errors if a proxy, tunnel, or 404 returns HTML instead of JSON
-    const origJson = Response.prototype.json;
-    Response.prototype.json = async function () {
-        const rawText = await this.text();
-        const trimmed = (rawText || '').trim();
-        if (!trimmed || trimmed.startsWith('<')) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-        try {
-            return JSON.parse(trimmed);
-        } catch (err) {
-            throw new Error('Server not connected. Contact admin.');
-        }
-    };
-
-    // Ensure links to form2.html / form3.html resolve cleanly on GitHub Pages subpaths
-    document.addEventListener('click', function (e) {
-        const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
-        if (!link) return;
-        const href = link.getAttribute('href') || '';
-        if (/^\/(form[123]\.html(?:\?.*)?)$/i.test(href)) {
-            link.setAttribute('href', href.replace(/^\/+/, ''));
-        }
-    }, true);
-})();
-</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Form 3 — Re-upload / Pending Documents</title>
+    <script id="safe-json-guard">
+    (function () {
+        Response.prototype.json = async function () {
+            const rawText = await this.text();
+            const trimmed = (rawText || '').trim();
+            if (!trimmed || trimmed.startsWith('<')) {
+                throw new Error('Server not connected. Contact admin.');
+            }
+            try {
+                return JSON.parse(trimmed);
+            } catch (err) {
+                throw new Error('Server not connected. Contact admin.');
+            }
+        };
+
+        document.addEventListener('click', function (e) {
+            const link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+            if (!link) return;
+            const href = link.getAttribute('href') || '';
+            if (/^\/(form[123]\.html(?:\?.*)?)$/i.test(href)) {
+                link.setAttribute('href', href.replace(/^\/+/, ''));
+            }
+        }, true);
+    })();
+    </script>
     <style>
         * { box-sizing: border-box; font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif; }
         body {
@@ -330,7 +327,7 @@
     <div class="header">
         <div class="header-top-row">
             <span class="badge">Form 3 • Pending / Re-upload Documents</span>
-            <a href="index.html" class="back-link">← Back to Onboarding Portal</a>
+            <a href="index.html" class="back-link">&larr; Back to Onboarding Portal</a>
         </div>
         <h1>Re-upload Incorrect or Pending Documents</h1>
         <p>Same layout as Form 2 — choose only the document(s) you want to upload or replace, and update bank details at the bottom if needed.</p>
@@ -407,7 +404,7 @@
 
 <script>
 (function () {
-    const FORM_MODE = 'form3'; // 'form2' or 'form3'
+    const FORM_MODE = 'form3';
 
     const MAIN_DOC_DEFS = [
         { key: 'passportPhoto', label: 'Passport Size Photograph', desc: 'Clear recent passport size photo (JPG / PNG / PDF).', baseReq: true },
@@ -431,6 +428,7 @@
 
     let candidateData = null;
     let visibleMainDefs = [];
+    let isLookingUp = false;
 
     const mobileInput = document.getElementById('mobileInput');
     const lookupBtn = document.getElementById('lookupBtn');
@@ -465,7 +463,6 @@
         el.style.display = 'none';
     }
 
-    // Client-side image compression for oversized camera photos (> 1.2 MB) so mobile uploads never stall
     async function prepareFileForUpload(file) {
         if (!file || !file.type || !file.type.startsWith('image/') || file.size <= 1200 * 1024) {
             return file;
@@ -513,7 +510,6 @@
         if (FORM_MODE === 'form3') {
             return MAIN_DOC_DEFS.slice();
         }
-        // In Form 2: ONLY show DRA, PCC, and Experience docs if selected in Form 1 (DRA=Yes, PCC=Yes, Exp!=Fresher)
         return MAIN_DOC_DEFS.filter(def => {
             if (!def.condKey) return true;
             return Boolean(cand && cand[def.condKey]);
@@ -525,7 +521,6 @@
         const existingDoc = uploadedDocs[def.key];
 
         if (FORM_MODE === 'form2') {
-            // Every shown card in Form 2 is strictly Required
             return `
                 <div class="doc-card">
                     <div class="doc-card-header">
@@ -538,7 +533,7 @@
             `;
         } else {
             const statusTag = existingDoc
-                ? `<span class="tag tag-done">✓ Uploaded (${existingDoc.filename})</span>`
+                ? `<span class="tag tag-done">&#10003; Uploaded (${existingDoc.filename})</span>`
                 : `<span class="tag tag-opt">Pending / Optional</span>`;
             const extraNote = existingDoc
                 ? `<span style="color:#047857;font-weight:600;">Already on file: ${existingDoc.filename}.</span> Choose a new file below only if you want to replace it.`
@@ -576,7 +571,7 @@
                 pillsEl.innerHTML = keys.map(k => {
                     const found = allDefs.find(d => d.key === k);
                     const lbl = found ? found.label : (uploadedDocs[k].label || k);
-                    return `<span class="doc-pill">✓ ${lbl}</span>`;
+                    return `<span class="doc-pill">&#10003; ${lbl}</span>`;
                 }).join('');
             }
         } else {
@@ -614,10 +609,12 @@
             bankStars.forEach(s => s.style.display = 'none');
         }
 
+        hideBox(lookupMsg);
         uploadSection.style.display = 'block';
     }
 
     async function lookupCandidate() {
+        if (isLookingUp) return;
         const mobile = mobileInput.value.replace(/\D/g, '').trim();
         mobileInput.value = mobile;
 
@@ -629,6 +626,7 @@
             return;
         }
 
+        isLookingUp = true;
         lookupBtn.disabled = true;
         lookupBtn.textContent = 'Searching...';
 
@@ -643,13 +641,12 @@
             if (!res.ok || !data.success) {
                 uploadSection.style.display = 'none';
                 if (res.status === 409 && data.alreadySubmittedForm2) {
-                    const isGh = window.location.hostname.includes('github.io');
-                    const f3Href = (isGh ? 'form3.html' : '/form3.html') + '?mobile=' + encodeURIComponent(mobile);
+                    const f3Href = 'form3.html?mobile=' + encodeURIComponent(mobile);
                     showBox(
                         lookupMsg,
                         'info',
                         `<b>Form 2 is already submitted for ${data.fullName || 'this candidate'}.</b><br>${data.message}<br><br>` +
-                        `<a href="${f3Href}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;">Go to Form 3 (Pending / Re-upload Documents) →</a>`
+                        `<a href="${f3Href}" style="display:inline-block;padding:10px 18px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:7px;font-weight:700;">Go to Form 3 (Pending / Re-upload Documents) &rarr;</a>`
                     );
                 } else {
                     showBox(lookupMsg, 'err', data.message || 'Candidate record not found.');
@@ -663,10 +660,18 @@
             uploadSection.style.display = 'none';
             showBox(lookupMsg, 'err', (err && err.message) ? err.message : 'Server not connected. Contact admin.');
         } finally {
+            isLookingUp = false;
             lookupBtn.disabled = false;
             lookupBtn.textContent = 'Find My Profile';
         }
     }
+
+    window.__retryForm2LookupIfNeeded = function () {
+        const mobile = mobileInput.value.replace(/\D/g, '').trim();
+        if (!candidateData && /^[0-9]{10}$/.test(mobile)) {
+            lookupCandidate();
+        }
+    };
 
     lookupBtn.addEventListener('click', lookupCandidate);
     mobileInput.addEventListener('keydown', (e) => {
@@ -693,7 +698,6 @@
             const fileEl = document.getElementById(`file_${def.key}`);
             const hasFile = fileEl && fileEl.files && fileEl.files[0];
 
-            // In Form 2, every displayed document card is strictly required
             if (FORM_MODE === 'form2' && !hasFile) {
                 showBox(submitMsg, 'err', `Please upload <b>${i + 1}. ${def.label}</b> before submitting.`);
                 if (fileEl) fileEl.focus();
@@ -766,12 +770,11 @@
             }
 
             if (FORM_MODE === 'form2') {
-                const isGh = window.location.hostname.includes('github.io');
-                const f3Href = (isGh ? 'form3.html' : '/form3.html') + '?mobile=' + encodeURIComponent(candidateData.mobile);
+                const f3Href = 'form3.html?mobile=' + encodeURIComponent(candidateData.mobile);
                 showBox(
                     submitMsg,
                     'ok',
-                    `<b>✓ ${data.message}</b><br>` +
+                    `<b>&#10003; ${data.message}</b><br>` +
                     `Bank Account Details and ${rawFilesToUpload.length} document(s) have been saved.<br>` +
                     `If you ever need to replace any document or upload a pending file later, use <a href="${f3Href}" style="color:#047857;font-weight:700;">Form 3</a>.`
                 );
@@ -791,7 +794,7 @@
                 showBox(
                     submitMsg,
                     'ok',
-                    `<b>✓ ${data.message}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
+                    `<b>&#10003; ${data.message}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
                 );
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Upload & Replace Selected Documents';
@@ -805,12 +808,15 @@
         }
     });
 
-    const urlParams = new URLSearchParams(window.location.search);
-    const prefillMobile = (urlParams.get('mobile') || '').replace(/\D/g, '');
-    if (/^[0-9]{10}$/.test(prefillMobile)) {
-        mobileInput.value = prefillMobile;
-        lookupCandidate();
-    }
+    // Wait for DOMContentLoaded so tunnel check finishes before auto-lookup
+    window.addEventListener('DOMContentLoaded', () => {
+        const urlParams = new URLSearchParams(window.location.search);
+        const prefillMobile = (urlParams.get('mobile') || '').replace(/\D/g, '');
+        if (/^[0-9]{10}$/.test(prefillMobile)) {
+            mobileInput.value = prefillMobile;
+            setTimeout(lookupCandidate, 250);
+        }
+    });
 })();
 </script>
 <script id="gh-tunnel-router">
@@ -832,6 +838,9 @@
             bar.style.color = '#065f46';
             bar.style.border = '1.5px solid #6ee7b7';
             bar.innerHTML = '<span>&#9679; Server Connected</span>';
+            if (typeof window.__retryForm2LookupIfNeeded === 'function') {
+                window.__retryForm2LookupIfNeeded();
+            }
         } else {
             bar.style.background = '#fef2f2';
             bar.style.color = '#991b1b';
@@ -861,30 +870,45 @@
         return cachedBaseUrl;
     }
 
+    async function sendTunnelRequest(apiPath, init, retryOnce = true) {
+        const baseUrl = await getLiveApiBaseUrl(false);
+        const targetUrl = baseUrl + apiPath;
+        const nextInit = Object.assign({}, init || {});
+        const headers = new Headers(nextInit.headers || {});
+        headers.set('ngrok-skip-browser-warning', 'true');
+        nextInit.headers = headers;
+
+        try {
+            const response = await origFetch(targetUrl, nextInit);
+            const contentType = (response.headers.get('content-type') || '').toLowerCase();
+            if (contentType.includes('text/html')) {
+                if (retryOnce) {
+                    cachedBaseUrl = null;
+                    await new Promise(r => setTimeout(r, 450));
+                    return await sendTunnelRequest(apiPath, init, false);
+                }
+                renderStatusBanner(false);
+                throw new Error('Server not connected. Contact admin.');
+            }
+            renderStatusBanner(true);
+            return response;
+        } catch (networkErr) {
+            if (retryOnce) {
+                cachedBaseUrl = null;
+                await new Promise(r => setTimeout(r, 450));
+                return await sendTunnelRequest(apiPath, init, false);
+            }
+            renderStatusBanner(false);
+            throw new Error('Server not connected. Contact admin.');
+        }
+    }
+
     window.fetch = async function (input, init) {
         const rawUrl = typeof input === 'string' ? input : (input && input.url) || '';
         const apiMatch = rawUrl.match(/^(?:https?:\/\/(?:localhost|127\.0\.0\.1):3000)?(\/api\/.*)$/i);
 
         if (apiMatch) {
-            const baseUrl = await getLiveApiBaseUrl(false);
-            const targetUrl = baseUrl + apiMatch[1];
-            const nextInit = Object.assign({}, init || {});
-            const headers = new Headers(nextInit.headers || (typeof input !== 'string' ? input.headers : undefined) || {});
-            headers.set('ngrok-skip-browser-warning', 'true');
-            nextInit.headers = headers;
-
-            try {
-                const response = await origFetch(targetUrl, nextInit);
-                const contentType = (response.headers.get('content-type') || '').toLowerCase();
-                if (contentType.includes('text/html')) {
-                    renderStatusBanner(false);
-                    throw new Error('Server not connected. Contact admin.');
-                }
-                return response;
-            } catch (networkErr) {
-                renderStatusBanner(false);
-                throw new Error('Server not connected. Contact admin.');
-            }
+            return await sendTunnelRequest(apiMatch[1], init, true);
         }
 
         return origFetch(input, init);
