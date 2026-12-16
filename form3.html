@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Form 3 — Re-upload / Pending Documents</title>
+    <title>Form 3 - Re-upload / Pending Documents</title>
     <script id="safe-json-guard">
     (function () {
         Response.prototype.json = async function () {
             const rawText = await this.text();
             const trimmed = (rawText || '').trim();
             if (!trimmed || trimmed.startsWith('<')) {
-                throw new Error('Server not connected. Contact admin.');
+                throw new Error('Temporary gateway response received. Please tap Submit again.');
             }
             try {
                 return JSON.parse(trimmed);
             } catch (err) {
-                throw new Error('Server not connected. Contact admin.');
+                throw new Error('Unexpected response from server. Please tap Submit again.');
             }
         };
 
@@ -472,51 +472,147 @@
         el.style.display = 'none';
     }
 
-    async function prepareFileForUpload(file) {
-        if (!file || !file.type || !file.type.startsWith('image/') || file.size <= 1200 * 1024) {
-            return file;
-        }
-        return new Promise((resolve) => {
-            const img = new Image();
-            const objUrl = URL.createObjectURL(file);
-            img.onload = () => {
-                URL.revokeObjectURL(objUrl);
-                const maxDim = 1800;
-                let w = img.width;
-                let h = img.height;
-                if (w > maxDim || h > maxDim) {
-                    if (w >= h) {
-                        h = Math.round((h * maxDim) / w);
-                        w = maxDim;
-                    } else {
-                        w = Math.round((w * maxDim) / h);
-                        h = maxDim;
-                    }
-                }
-                const canvas = document.createElement('canvas');
-                canvas.width = w;
-                canvas.height = h;
-                const ctx = canvas.getContext('2d');
-                ctx.drawImage(img, 0, 0, w, h);
-                canvas.toBlob((blob) => {
-                    if (!blob || blob.size >= file.size) {
-                        resolve(file);
-                    } else {
-                        const newName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-                        resolve(new File([blob], newName, { type: 'image/jpeg' }));
-                    }
-                }, 'image/jpeg', 0.84);
-            };
-            img.onerror = () => {
-                URL.revokeObjectURL(objUrl);
-                resolve(file);
-            };
-            img.src = objUrl;
+    function isLikelyImageFile(file) {
+        const mime = (file && file.type ? file.type : '').toLowerCase();
+        const name = (file && file.name ? file.name : '').toLowerCase();
+        if (mime.startsWith('image/')) return true;
+        return /\.(jpe?g|png|webp|bmp|heic|heif)$/i.test(name);
+    }
+
+    function loadImageElement(file) {
+        return new Promise((resolve, reject) => {
+            try {
+                const objUrl = URL.createObjectURL(file);
+                const img = new Image();
+                img.onload = () => {
+                    URL.revokeObjectURL(objUrl);
+                    resolve(img);
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(objUrl);
+                    const reader = new FileReader();
+                    reader.onload = (ev) => {
+                        const img2 = new Image();
+                        img2.onload = () => resolve(img2);
+                        img2.onerror = () => reject(new Error('Image decode failed'));
+                        img2.src = ev.target.result;
+                    };
+                    reader.onerror = () => reject(new Error('Phone could not read selected file'));
+                    reader.readAsDataURL(file);
+                };
+                img.src = objUrl;
+            } catch (e) {
+                reject(e);
+            }
         });
     }
 
+    async function prepareFileForUpload(file, docLabel) {
+        if (!file) throw new Error(`Missing file for ${docLabel}.`);
+
+        try {
+            const probeSlice = file.slice(0, Math.min(64, file.size));
+            await probeSlice.arrayBuffer();
+        } catch (readErr) {
+            throw new Error(`Your phone could not read "${docLabel}" from temporary storage. Please save the file to your Gallery/Downloads and select it again.`);
+        }
+
+        if (!isLikelyImageFile(file)) {
+            if (file.size > 24 * 1024 * 1024) {
+                throw new Error(`"${docLabel}" is larger than 24 MB. Please upload a smaller PDF/document.`);
+            }
+            return file;
+        }
+
+        const lowerName = (file.name || '').toLowerCase();
+        const lowerMime = (file.type || '').toLowerCase();
+        if (file.size <= 350 * 1024 && (lowerMime === 'image/jpeg' || /\.jpe?g$/i.test(lowerName))) {
+            return file;
+        }
+
+        try {
+            const img = await loadImageElement(file);
+            const maxDim = 1400;
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (!w || !h) return file;
+
+            if (w > maxDim || h > maxDim) {
+                if (w >= h) {
+                    h = Math.round((h * maxDim) / w);
+                    w = maxDim;
+                } else {
+                    w = Math.round((w * maxDim) / h);
+                    h = maxDim;
+                }
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+
+            const blob = await new Promise((resolve) => {
+                canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.80);
+            });
+
+            if (!blob) return file;
+            if (blob.size >= file.size && file.size <= 1500 * 1024) {
+                return file;
+            }
+            const cleanBase = (file.name || 'document').replace(/\.[^.]+$/, '');
+            return new File([blob], `${cleanBase}.jpg`, { type: 'image/jpeg' });
+        } catch (err) {
+            if (file.size > 24 * 1024 * 1024) {
+                throw new Error(`"${docLabel}" is too large (${Math.round(file.size / 1048576)} MB). Please upload a smaller image or PDF.`);
+            }
+            return file;
+        }
+    }
+
+    async function fetchWithTimeout(url, init, timeoutMs = 45000) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), timeoutMs);
+        try {
+            return await fetch(url, Object.assign({}, init || {}, { signal: controller.signal }));
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    async function uploadStepWithRetry(endpoint, formDataBuilder, stepLabel, maxAttempts = 3) {
+        let lastErr = null;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const fd = formDataBuilder();
+                const res = await fetchWithTimeout(endpoint, { method: 'POST', body: fd }, 45000);
+                const data = await res.json();
+                if (!res.ok || !data.success) {
+                    const msg = data.message || `Server returned error ${res.status} for ${stepLabel}.`;
+                    if (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429) {
+                        throw new Error(msg);
+                    }
+                    lastErr = new Error(msg);
+                } else {
+                    return data;
+                }
+            } catch (err) {
+                lastErr = err;
+                if (err && err.name === 'AbortError') {
+                    lastErr = new Error(`Upload timed out while sending "${stepLabel}" on a slow mobile connection.`);
+                }
+                if (attempt < maxAttempts) {
+                    await new Promise(r => setTimeout(r, 900 * attempt));
+                }
+            }
+        }
+        throw lastErr || new Error(`Failed to upload "${stepLabel}". Please tap Submit again.`);
+    }
+
     function getEligibleDocuments(cand) {
-        // Conditional list matching Experience (!= Fresher), DRA (= Yes), and PCC (= Yes)
         return ALL_DOC_DEFS.filter(def => {
             if (!def.condKey) return true;
             return Boolean(cand && cand[def.condKey]);
@@ -536,7 +632,7 @@
                         <select id="docSelect_${s}" class="slot-select" data-slot="${s}" aria-label="Document ${s} Type">
                             <option value="">-- Select Document (Optional) --</option>
                         </select>
-                        <input type="file" id="docFile_${s}" data-slot="${s}" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" aria-label="Document ${s} File">
+                        <input type="file" id="docFile_${s}" data-slot="${s}" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,image/*" aria-label="Document ${s} File">
                     </div>
                     <div class="slot-note" id="slotNote_${s}">Select a document type from the dropdown to upload or replace it.</div>
                 </div>
@@ -578,7 +674,7 @@
 
             let optsHtml = '<option value="">-- Select Document (Optional) --</option>';
             eligibleDocs.forEach(doc => {
-                if (takenElsewhere.has(doc.key)) return; // Hide already-selected documents from other dropdowns
+                if (takenElsewhere.has(doc.key)) return;
                 const isUploaded = Boolean(uploadedDocs[doc.key]);
                 const statusSuffix = isUploaded ? ' (Uploaded)' : ' (Pending)';
                 const selectedAttr = doc.key === currentVal ? ' selected' : '';
@@ -680,7 +776,7 @@
             renderCandidateForm(candidateData);
         } catch (err) {
             uploadSection.style.display = 'none';
-            showBox(lookupMsg, 'err', (err && err.message) ? err.message : 'Server not connected. Contact admin.');
+            showBox(lookupMsg, 'err', (err && err.message) ? err.message : 'Unable to reach server. Please try again.');
         } finally {
             isLookingUp = false;
             lookupBtn.disabled = false;
@@ -720,10 +816,10 @@
             const fileInp = document.getElementById(`docFile_${s}`);
             const docKey = sel ? sel.value : '';
             const hasFile = Boolean(fileInp && fileInp.files && fileInp.files[0]);
+            const docDef = ALL_DOC_DEFS.find(d => d.key === docKey);
+            const docName = docDef ? docDef.label : docKey;
 
             if (docKey && !hasFile) {
-                const docDef = ALL_DOC_DEFS.find(d => d.key === docKey);
-                const docName = docDef ? docDef.label : docKey;
                 showBox(submitMsg, 'err', `Please choose a file to upload for <b>Document ${s} (${docName})</b>, or reset its dropdown.`);
                 fileInp.focus();
                 return;
@@ -737,7 +833,7 @@
 
             if (docKey && hasFile) {
                 if (docKey === 'bankProof') uploadingBankProof = true;
-                rawFilesToUpload.push({ key: docKey, file: fileInp.files[0] });
+                rawFilesToUpload.push({ key: docKey, label: docName, file: fileInp.files[0] });
             }
         }
 
@@ -767,35 +863,49 @@
         }
 
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Preparing & Uploading Files...';
 
         try {
-            const fd = new FormData();
-            for (const item of rawFilesToUpload) {
-                const optimizedFile = await prepareFileForUpload(item.file);
-                fd.append(item.key, optimizedFile, optimizedFile.name);
+            const endpoint = `/api/form3/upload/${encodeURIComponent(candidateData.id)}`;
+            let totalReplaced = 0;
+            let lastData = null;
+
+            if (rawFilesToUpload.length > 0) {
+                const preparedList = [];
+                for (let i = 0; i < rawFilesToUpload.length; i++) {
+                    const item = rawFilesToUpload[i];
+                    submitBtn.textContent = `Optimizing file ${i + 1} of ${rawFilesToUpload.length} (${item.label})...`;
+                    const optimized = await prepareFileForUpload(item.file, item.label);
+                    preparedList.push({ key: item.key, label: item.label, file: optimized });
+                }
+
+                for (let i = 0; i < preparedList.length; i++) {
+                    const item = preparedList[i];
+                    submitBtn.textContent = `Uploading ${i + 1} of ${preparedList.length}: ${item.label}...`;
+                    lastData = await uploadStepWithRetry(endpoint, () => {
+                        const fd = new FormData();
+                        fd.append(item.key, item.file, item.file.name);
+                        if (bankName) fd.append('BANK NAME', bankName);
+                        if (holderName) fd.append('ACCOUNT HOLDER NAME', holderName);
+                        if (accNum) fd.append('ACCOUNT NUMBER', accNum);
+                        if (ifscCode) fd.append('IFSC CODE', ifscCode);
+                        return fd;
+                    }, item.label, 3);
+                    totalReplaced += (lastData.replacedCount || 0);
+                }
+            } else {
+                submitBtn.textContent = 'Updating Bank Account Details...';
+                lastData = await uploadStepWithRetry(endpoint, () => {
+                    const fd = new FormData();
+                    if (bankName) fd.append('BANK NAME', bankName);
+                    if (holderName) fd.append('ACCOUNT HOLDER NAME', holderName);
+                    if (accNum) fd.append('ACCOUNT NUMBER', accNum);
+                    if (ifscCode) fd.append('IFSC CODE', ifscCode);
+                    return fd;
+                }, 'Bank Account Details', 2);
             }
 
-            if (bankName) fd.append('BANK NAME', bankName);
-            if (holderName) fd.append('ACCOUNT HOLDER NAME', holderName);
-            if (accNum) fd.append('ACCOUNT NUMBER', accNum);
-            if (ifscCode) fd.append('IFSC CODE', ifscCode);
-
-            const res = await fetch(`/api/form3/upload/${encodeURIComponent(candidateData.id)}`, {
-                method: 'POST',
-                body: fd
-            });
-            const data = await res.json();
-
-            if (!res.ok || !data.success) {
-                showBox(submitMsg, 'err', data.message || `Submission failed (HTTP ${res.status}).`);
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Upload & Replace Selected Documents';
-                return;
-            }
-
-            candidateData.uploadedDocs = data.uploadedDocs || candidateData.uploadedDocs;
-            candidateData.documentsStatus = data.documentsStatus || candidateData.documentsStatus;
+            candidateData.uploadedDocs = (lastData && lastData.uploadedDocs) || candidateData.uploadedDocs;
+            candidateData.documentsStatus = (lastData && lastData.documentsStatus) || candidateData.documentsStatus;
             candidateData.bankDetails = {
                 bankName: bankName,
                 accountHolderName: holderName,
@@ -803,19 +913,24 @@
                 ifscCode: ifscCode
             };
             renderCandidateForm(candidateData);
-            const replacedNote = data.replacedCount > 0 ? ` (${data.replacedCount} existing file(s) replaced)` : '';
+
+            const summaryMsg = rawFilesToUpload.length > 0
+                ? `${rawFilesToUpload.length} document(s) saved successfully!`
+                : 'Bank Account Details updated successfully!';
+            const replacedNote = totalReplaced > 0 ? ` (${totalReplaced} existing file(s) replaced)` : '';
             showBox(
                 submitMsg,
                 'ok',
-                `<b>&#10003; ${data.message}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
+                `<b>&#10003; ${summaryMsg}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
             );
             submitBtn.disabled = false;
             submitBtn.textContent = 'Upload & Replace Selected Documents';
             submitMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
-            showBox(submitMsg, 'err', (err && err.message) ? err.message : 'Server not connected. Contact admin.');
+            showBox(submitMsg, 'err', (err && err.message) ? err.message : 'Upload interrupted on mobile network. Please tap Submit again.');
             submitBtn.disabled = false;
             submitBtn.textContent = 'Upload & Replace Selected Documents';
+            submitMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
     });
 
@@ -880,6 +995,19 @@
         return cachedBaseUrl;
     }
 
+    async function checkServerHealthReachable() {
+        try {
+            const baseUrl = await getLiveApiBaseUrl(false);
+            const h = await origFetch(baseUrl + '/api/health', {
+                cache: 'no-store',
+                headers: { 'ngrok-skip-browser-warning': 'true' }
+            });
+            return Boolean(h && h.ok);
+        } catch (e) {
+            return false;
+        }
+    }
+
     async function sendTunnelRequest(apiPath, init, retryOnce = true) {
         const baseUrl = await getLiveApiBaseUrl(false);
         const targetUrl = baseUrl + apiPath;
@@ -897,18 +1025,29 @@
                     await new Promise(r => setTimeout(r, 450));
                     return await sendTunnelRequest(apiPath, init, false);
                 }
-                renderStatusBanner(false);
+                const serverAlive = await checkServerHealthReachable();
+                renderStatusBanner(serverAlive);
+                if (serverAlive) {
+                    throw new Error('Mobile upload was interrupted by gateway (HTTP ' + response.status + '). Please tap Submit again.');
+                }
                 throw new Error('Server not connected. Contact admin.');
             }
             renderStatusBanner(true);
             return response;
         } catch (networkErr) {
-            if (retryOnce) {
+            if (networkErr && networkErr.name === 'AbortError') {
+                throw networkErr;
+            }
+            if (retryOnce && !apiPath.includes('/upload')) {
                 cachedBaseUrl = null;
                 await new Promise(r => setTimeout(r, 450));
                 return await sendTunnelRequest(apiPath, init, false);
             }
-            renderStatusBanner(false);
+            const serverAlive = await checkServerHealthReachable();
+            renderStatusBanner(serverAlive);
+            if (serverAlive) {
+                throw new Error('Mobile network dropped while uploading this file. Server is connected—please tap Submit again.');
+            }
             throw new Error('Server not connected. Contact admin.');
         }
     }
@@ -924,21 +1063,14 @@
         return origFetch(input, init);
     };
 
+    setInterval(async () => {
+        const alive = await checkServerHealthReachable();
+        renderStatusBanner(alive);
+    }, 15000);
+
     window.addEventListener('DOMContentLoaded', async () => {
-        try {
-            const baseUrl = await getLiveApiBaseUrl(true);
-            const health = await origFetch(baseUrl + '/api/health', {
-                cache: 'no-store',
-                headers: { 'ngrok-skip-browser-warning': 'true' }
-            });
-            if (health.ok) {
-                renderStatusBanner(true);
-            } else {
-                renderStatusBanner(false);
-            }
-        } catch (err) {
-            renderStatusBanner(false);
-        }
+        const alive = await checkServerHealthReachable();
+        renderStatusBanner(alive);
     });
 })();
 </script>
