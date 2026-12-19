@@ -385,6 +385,9 @@
             color: #065f46;
         }
     </style>
+<style id="hide-bank-card-form3">
+#bankDetailsCard { display: none !important; }
+</style>
 </head>
 <body>
 
@@ -1005,11 +1008,11 @@
             ifscCode !== (prevBank.ifscCode || '');
 
         if (rawFilesToUpload.length === 0 && !bankChanged) {
-            showBox(submitMsg, 'err', 'Please attach at least one document file to upload or update your Bank Account Details.');
+            showBox(submitMsg, 'err', 'Please attach at least one document file to upload.');
             return;
         }
 
-        if (uploadingBankProof) {
+        const bankCardEl = document.getElementById('bankDetailsCard'); const isBankCardVisible = Boolean(bankCardEl && window.getComputedStyle(bankCardEl).display !== 'none'); if (isBankCardVisible && uploadingBankProof) {
             if (!bankName || !holderName || !accNum || !ifscCode) {
                 showBox(submitMsg, 'err', 'Please fill in all Bank Account Details when uploading a Bank Passbook / Cancelled Cheque.');
                 if (!bankName) bankNameInput.focus();
@@ -1023,7 +1026,7 @@
                 ifscCodeInput.focus();
                 return;
             }
-        } else if (ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
+        } else if (isBankCardVisible && ifscCode && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifscCode)) {
             showBox(submitMsg, 'err', 'Please enter a valid 11-character IFSC Code (e.g., SBIN0001234).');
             ifscCodeInput.focus();
             return;
