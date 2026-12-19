@@ -139,7 +139,7 @@
             border: 1.5px solid #93c5fd;
             border-radius: 10px;
             padding: 16px 18px;
-            margin-bottom: 22px;
+            margin-bottom: 18px;
         }
         .cand-grid {
             display: grid;
@@ -183,6 +183,45 @@
             border-color: #fde68a;
         }
 
+        .flagged-alert-box {
+            display: none;
+            background: #fffbeb;
+            border: 2px solid #f59e0b;
+            border-radius: 10px;
+            padding: 15px 18px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 12px rgba(245, 158, 11, 0.12);
+        }
+        .flagged-alert-title {
+            font-size: 14px;
+            font-weight: 800;
+            color: #92400e;
+            margin-bottom: 4px;
+        }
+        .flagged-alert-sub {
+            font-size: 12.5px;
+            color: #78350f;
+            line-height: 1.45;
+            margin-bottom: 9px;
+        }
+        .flagged-pills {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 7px;
+        }
+        .flagged-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #fef3c7;
+            color: #92400e;
+            border: 1.5px solid #f59e0b;
+        }
+
         .section-heading {
             font-size: 15.5px;
             font-weight: 800;
@@ -201,11 +240,16 @@
             border-radius: 10px;
             padding: 16px 18px;
             margin-bottom: 14px;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         }
         .doc-card:hover {
             border-color: #cbd5e1;
             box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+        }
+        .doc-card.flagged-card {
+            background: #fffbeb;
+            border-color: #f59e0b;
+            box-shadow: 0 2px 10px rgba(245, 158, 11, 0.12);
         }
         .doc-card-header {
             display: flex;
@@ -230,6 +274,7 @@
         }
         .tag-opt { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
         .tag-sel { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .tag-flag { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
         .tag-done { background: #dcfce7; color: #065f46; border: 1px solid #86efac; }
 
         .slot-grid {
@@ -271,6 +316,7 @@
             color: #64748b;
             margin-top: 7px;
             min-height: 16px;
+            line-height: 1.4;
         }
 
         .bank-grid {
@@ -349,7 +395,7 @@
             <a href="index.html" class="back-link">&larr; Back to Onboarding Portal</a>
         </div>
         <h1>Re-upload Incorrect or Pending Documents</h1>
-        <p>Select up to 5 documents from the dropdown lists below to upload pending files or replace existing ones (any format and size supported).</p>
+        <p>Upload any documents requested by HR or select pending files from the dropdown lists below (any format and size supported).</p>
     </div>
 
     <div class="content">
@@ -376,8 +422,15 @@
                 </div>
             </div>
 
+            <!-- Amber alert banner showing documents highlighted by HR in viewer.html -->
+            <div id="flaggedDocsWrap" class="flagged-alert-box">
+                <div class="flagged-alert-title" id="flaggedDocsTitle">&#9888; Action Required: Pending / Re-upload Requested</div>
+                <div class="flagged-alert-sub">HR has highlighted the following document(s) as pending or needing a clearer copy. They are pre-selected below — attach the file(s) and tap Submit.</div>
+                <div id="flaggedDocsPills" class="flagged-pills"></div>
+            </div>
+
             <form id="docsForm" novalidate>
-                <h2 class="section-heading">Select Documents to Upload (Up to 5 Documents)</h2>
+                <h2 class="section-heading" id="slotsHeading">Select Documents to Upload (Up to 5 Documents)</h2>
                 <p class="section-sub">Choose a document type from the dropdown in each slot and attach any file. Documents already chosen in an earlier slot are automatically hidden from the remaining dropdowns.</p>
 
                 <div id="slotsContainer"></div>
@@ -419,13 +472,14 @@
 
 <script>
 (function () {
-    const TOTAL_SLOTS = 5;
+    const BASE_SLOTS = 5;
 
     const ALL_DOC_DEFS = [
         { key: 'passportPhoto', label: 'Passport Size Photograph' },
         { key: 'aadhaarFront', label: 'Aadhaar Card (Front)' },
         { key: 'aadhaarBack', label: 'Aadhaar Card (Back)' },
         { key: 'panCard', label: 'PAN Card' },
+        { key: 'addressProof', label: 'Current Address Proof' },
         { key: 'qualificationMarksheet', label: 'Highest Qualification Marksheet / Certificate' },
         { key: 'resumeCv', label: 'Updated Resume / CV' },
         { key: 'bankProof', label: 'Bank Passbook / Cancelled Cheque' },
@@ -437,6 +491,7 @@
 
     let candidateData = null;
     let eligibleDocs = [];
+    let activeSlotCount = BASE_SLOTS;
     let isLookingUp = false;
 
     const mobileInput = document.getElementById('mobileInput');
@@ -444,6 +499,10 @@
     const lookupMsg = document.getElementById('lookupMsg');
     const uploadSection = document.getElementById('uploadSection');
     const slotsContainer = document.getElementById('slotsContainer');
+    const slotsHeading = document.getElementById('slotsHeading');
+    const flaggedDocsWrap = document.getElementById('flaggedDocsWrap');
+    const flaggedDocsTitle = document.getElementById('flaggedDocsTitle');
+    const flaggedDocsPills = document.getElementById('flaggedDocsPills');
     const docsForm = document.getElementById('docsForm');
     const submitBtn = document.getElementById('submitBtn');
     const submitMsg = document.getElementById('submitMsg');
@@ -459,6 +518,15 @@
         });
     }
 
+    function escHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function showBox(el, type, html) {
         el.className = 'msg-box ' + type;
         el.innerHTML = html;
@@ -469,6 +537,17 @@
         el.className = 'msg-box';
         el.innerHTML = '';
         el.style.display = 'none';
+    }
+
+    function getFlaggedKeys(cand) {
+        return Array.isArray(cand && cand.pendingHighlightDocs)
+            ? Array.from(new Set(cand.pendingHighlightDocs.map(v => String(v || '').trim()).filter(Boolean)))
+            : [];
+    }
+
+    function getDocLabelByKey(key) {
+        const found = ALL_DOC_DEFS.find(d => d.key === key);
+        return found ? found.label : key;
     }
 
     function isLikelyImageFile(file) {
@@ -500,10 +579,7 @@
 
     async function prepareFileForUpload(file, docLabel) {
         if (!file) throw new Error(`Missing file for ${docLabel}.`);
-
-        if (!isLikelyImageFile(file)) {
-            return file;
-        }
+        if (!isLikelyImageFile(file)) return file;
 
         const lowerName = (file.name || '').toLowerCase();
         const lowerMime = (file.type || '').toLowerCase();
@@ -540,9 +616,7 @@
                 canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.82);
             });
 
-            if (!blob || blob.size >= file.size) {
-                return file;
-            }
+            if (!blob || blob.size >= file.size) return file;
             const cleanBase = (file.name || 'document').replace(/\.[^.]+$/, '');
             return new File([blob], `${cleanBase}.jpg`, { type: 'image/jpeg' });
         } catch (err) {
@@ -628,15 +702,49 @@
     }
 
     function getEligibleDocuments(cand) {
+        const flagged = getFlaggedKeys(cand);
         return ALL_DOC_DEFS.filter(def => {
             if (!def.condKey) return true;
+            if (flagged.includes(def.key)) return true;
             return Boolean(cand && cand[def.condKey]);
         });
     }
 
-    function buildSlotsUI() {
+    function renderFlaggedBanner(cand) {
+        const flagged = getFlaggedKeys(cand);
+        if (flagged.length === 0) {
+            flaggedDocsWrap.style.display = 'none';
+            flaggedDocsPills.innerHTML = '';
+            return;
+        }
+        flaggedDocsTitle.innerHTML = `&#9888; Action Required: ${flagged.length} Document${flagged.length === 1 ? '' : 's'} Requested by HR`;
+        flaggedDocsPills.innerHTML = flagged
+            .map(k => `<span class="flagged-pill">&#9888; ${escHtml(getDocLabelByKey(k))}</span>`)
+            .join('');
+        flaggedDocsWrap.style.display = 'block';
+    }
+
+    function renderUploadedPills(cand) {
+        const pillsEl = document.getElementById('uploadedPills');
+        const uploadedDocs = (cand && cand.uploadedDocs) || {};
+        const flaggedSet = new Set(getFlaggedKeys(cand));
+        const keys = Object.keys(uploadedDocs);
+        if (keys.length === 0) {
+            pillsEl.innerHTML = '<span class="doc-pill none">No documents uploaded yet</span>';
+        } else {
+            pillsEl.innerHTML = keys.map(k => {
+                const lbl = getDocLabelByKey(k) || (uploadedDocs[k] && uploadedDocs[k].label) || k;
+                if (flaggedSet.has(k)) {
+                    return `<span class="doc-pill none">&#9888; ${escHtml(lbl)} (Re-upload Requested)</span>`;
+                }
+                return `<span class="doc-pill">&#10003; ${escHtml(lbl)}</span>`;
+            }).join('');
+        }
+    }
+
+    function buildSlotsUI(slotCount) {
         let html = '';
-        for (let s = 1; s <= TOTAL_SLOTS; s++) {
+        for (let s = 1; s <= slotCount; s++) {
             html += `
                 <div class="doc-card" id="slotCard_${s}">
                     <div class="doc-card-header">
@@ -655,24 +763,29 @@
         }
         slotsContainer.innerHTML = html;
 
-        for (let s = 1; s <= TOTAL_SLOTS; s++) {
+        for (let s = 1; s <= slotCount; s++) {
             const sel = document.getElementById(`docSelect_${s}`);
             const fileInp = document.getElementById(`docFile_${s}`);
-            sel.addEventListener('change', () => refreshSlotDropdowns());
+            sel.addEventListener('change', () => {
+                delete sel.dataset.autoFlagged;
+                refreshSlotDropdowns();
+            });
             fileInp.addEventListener('change', () => refreshSlotDropdowns());
         }
     }
 
     function refreshSlotDropdowns() {
         const uploadedDocs = (candidateData && candidateData.uploadedDocs) || {};
+        const flaggedSet = new Set(getFlaggedKeys(candidateData));
         const selectedBySlot = {};
 
-        for (let s = 1; s <= TOTAL_SLOTS; s++) {
+        for (let s = 1; s <= activeSlotCount; s++) {
             const sel = document.getElementById(`docSelect_${s}`);
             selectedBySlot[s] = sel ? sel.value : '';
         }
 
-        for (let s = 1; s <= TOTAL_SLOTS; s++) {
+        for (let s = 1; s <= activeSlotCount; s++) {
+            const cardEl = document.getElementById(`slotCard_${s}`);
             const sel = document.getElementById(`docSelect_${s}`);
             const fileInp = document.getElementById(`docFile_${s}`);
             const tagEl = document.getElementById(`slotTag_${s}`);
@@ -681,7 +794,7 @@
 
             const currentVal = selectedBySlot[s];
             const takenElsewhere = new Set();
-            for (let other = 1; other <= TOTAL_SLOTS; other++) {
+            for (let other = 1; other <= activeSlotCount; other++) {
                 if (other !== s && selectedBySlot[other]) {
                     takenElsewhere.add(selectedBySlot[other]);
                 }
@@ -690,28 +803,47 @@
             let optsHtml = '<option value="">-- Select Document (Optional) --</option>';
             eligibleDocs.forEach(doc => {
                 if (takenElsewhere.has(doc.key)) return;
+                const isFlag = flaggedSet.has(doc.key);
                 const isUploaded = Boolean(uploadedDocs[doc.key]);
-                const statusSuffix = isUploaded ? ' (Uploaded)' : ' (Pending)';
+                const statusSuffix = isFlag
+                    ? ' (Pending - Requested by HR)'
+                    : (isUploaded ? ' (Uploaded)' : ' (Pending)');
                 const selectedAttr = doc.key === currentVal ? ' selected' : '';
-                optsHtml += `<option value="${doc.key}"${selectedAttr}>${doc.label}${statusSuffix}</option>`;
+                optsHtml += `<option value="${doc.key}"${selectedAttr}>${escHtml(doc.label)}${statusSuffix}</option>`;
             });
 
             sel.innerHTML = optsHtml;
             sel.value = currentVal;
 
             const hasFile = Boolean(fileInp && fileInp.files && fileInp.files[0]);
+            const isFlagged = Boolean(currentVal && flaggedSet.has(currentVal));
+
+            if (cardEl) {
+                cardEl.classList.toggle('flagged-card', isFlagged && !hasFile);
+            }
+
             if (currentVal) {
                 const existing = uploadedDocs[currentVal];
                 if (hasFile) {
                     tagEl.className = 'tag tag-done';
                     tagEl.textContent = 'Ready to Upload';
+                } else if (isFlagged) {
+                    tagEl.className = 'tag tag-flag';
+                    tagEl.innerHTML = '&#9888; Requested by HR';
                 } else {
                     tagEl.className = 'tag tag-sel';
                     tagEl.textContent = 'File Required';
                 }
-                noteEl.innerHTML = existing
-                    ? `<span style="color:#047857;font-weight:600;">Currently on file: ${existing.filename}.</span> Choose any file to replace it.`
-                    : 'Choose any file format or size to upload for this document.';
+
+                if (isFlagged && !hasFile) {
+                    noteEl.innerHTML = existing
+                        ? `<span style="color:#92400e;font-weight:700;">HR requested a re-upload of this document (currently: ${escHtml(existing.filename)}).</span> Attach a clear file to resolve it.`
+                        : `<span style="color:#92400e;font-weight:700;">HR has marked this document as pending.</span> Please attach a clear copy to upload it.`;
+                } else {
+                    noteEl.innerHTML = existing
+                        ? `<span style="color:#047857;font-weight:600;">Currently on file: ${escHtml(existing.filename)}.</span> Choose any file to replace it.`
+                        : 'Choose any file format or size to upload for this document.';
+                }
             } else {
                 tagEl.className = 'tag tag-opt';
                 tagEl.textContent = 'Optional';
@@ -729,21 +861,28 @@
         document.getElementById('candRole').textContent = roleText || '-';
         document.getElementById('candStatus').textContent = cand.documentsStatus || 'Pending';
 
-        const pillsEl = document.getElementById('uploadedPills');
-        const uploadedDocs = cand.uploadedDocs || {};
-        const keys = Object.keys(uploadedDocs);
-        if (keys.length === 0) {
-            pillsEl.innerHTML = '<span class="doc-pill none">No documents uploaded yet</span>';
-        } else {
-            pillsEl.innerHTML = keys.map(k => {
-                const found = ALL_DOC_DEFS.find(d => d.key === k);
-                const lbl = found ? found.label : (uploadedDocs[k].label || k);
-                return `<span class="doc-pill">&#10003; ${lbl}</span>`;
-            }).join('');
+        renderUploadedPills(cand);
+        renderFlaggedBanner(cand);
+
+        const flagged = getFlaggedKeys(cand);
+        eligibleDocs = getEligibleDocuments(cand);
+        activeSlotCount = Math.max(BASE_SLOTS, Math.min(ALL_DOC_DEFS.length, flagged.length));
+        if (slotsHeading) {
+            slotsHeading.textContent = `Select Documents to Upload (Up to ${activeSlotCount} Documents)`;
         }
 
-        eligibleDocs = getEligibleDocuments(cand);
-        buildSlotsUI();
+        buildSlotsUI(activeSlotCount);
+
+        // First populate dropdown options, then pre-select HR-highlighted documents
+        refreshSlotDropdowns();
+        flagged.forEach((docKey, idx) => {
+            const slotNum = idx + 1;
+            const sel = document.getElementById(`docSelect_${slotNum}`);
+            if (sel && eligibleDocs.some(d => d.key === docKey)) {
+                sel.value = docKey;
+                sel.dataset.autoFlagged = '1';
+            }
+        });
         refreshSlotDropdowns();
 
         const savedBank = cand.bankDetails || {};
@@ -826,16 +965,18 @@
         const rawFilesToUpload = [];
         let uploadingBankProof = false;
 
-        for (let s = 1; s <= TOTAL_SLOTS; s++) {
+        for (let s = 1; s <= activeSlotCount; s++) {
             const sel = document.getElementById(`docSelect_${s}`);
             const fileInp = document.getElementById(`docFile_${s}`);
             const docKey = sel ? sel.value : '';
             const hasFile = Boolean(fileInp && fileInp.files && fileInp.files[0]);
-            const docDef = ALL_DOC_DEFS.find(d => d.key === docKey);
-            const docName = docDef ? docDef.label : docKey;
+            const isAutoFlagged = Boolean(sel && sel.dataset && sel.dataset.autoFlagged === '1');
+            const docName = getDocLabelByKey(docKey);
 
             if (docKey && !hasFile) {
-                showBox(submitMsg, 'err', `Please choose a file to upload for <b>Document ${s} (${docName})</b>, or reset its dropdown.`);
+                // Allow skipping unattached auto-preselected HR highlight slots
+                if (isAutoFlagged) continue;
+                showBox(submitMsg, 'err', `Please choose a file to upload for <b>Document ${s} (${escHtml(docName)})</b>, or reset its dropdown.`);
                 fileInp.focus();
                 return;
             }
@@ -856,6 +997,17 @@
         const holderName = accountHolderInput.value.trim();
         const accNum = accountNumberInput.value.trim();
         const ifscCode = ifscCodeInput.value.trim().toUpperCase();
+        const prevBank = candidateData.bankDetails || {};
+        const bankChanged =
+            bankName !== (prevBank.bankName || '') ||
+            holderName !== (prevBank.accountHolderName || '') ||
+            accNum !== (prevBank.accountNumber || '') ||
+            ifscCode !== (prevBank.ifscCode || '');
+
+        if (rawFilesToUpload.length === 0 && !bankChanged) {
+            showBox(submitMsg, 'err', 'Please attach at least one document file to upload or update your Bank Account Details.');
+            return;
+        }
 
         if (uploadingBankProof) {
             if (!bankName || !holderName || !accNum || !ifscCode) {
@@ -877,6 +1029,7 @@
             return;
         }
 
+        const hadFlaggedBefore = getFlaggedKeys(candidateData).length > 0;
         submitBtn.disabled = true;
 
         try {
@@ -906,6 +1059,13 @@
                         return fd;
                     }, item.label, i + 1, preparedList.length, 3);
                     totalReplaced += (lastData.replacedCount || 0);
+
+                    // Update live state step-by-step in case a later upload drops
+                    if (lastData.uploadedDocs) candidateData.uploadedDocs = lastData.uploadedDocs;
+                    if (lastData.documentsStatus) candidateData.documentsStatus = lastData.documentsStatus;
+                    if (Array.isArray(lastData.pendingHighlightDocs)) {
+                        candidateData.pendingHighlightDocs = lastData.pendingHighlightDocs;
+                    }
                 }
             } else {
                 submitBtn.textContent = 'Updating Bank Account Details...';
@@ -919,8 +1079,13 @@
                 }, 'Bank Account Details', 0, 0, 2);
             }
 
-            candidateData.uploadedDocs = (lastData && lastData.uploadedDocs) || candidateData.uploadedDocs;
-            candidateData.documentsStatus = (lastData && lastData.documentsStatus) || candidateData.documentsStatus;
+            if (lastData) {
+                candidateData.uploadedDocs = lastData.uploadedDocs || candidateData.uploadedDocs;
+                candidateData.documentsStatus = lastData.documentsStatus || candidateData.documentsStatus;
+                if (Array.isArray(lastData.pendingHighlightDocs)) {
+                    candidateData.pendingHighlightDocs = lastData.pendingHighlightDocs;
+                }
+            }
             candidateData.bankDetails = {
                 bankName: bankName,
                 accountHolderName: holderName,
@@ -929,19 +1094,30 @@
             };
             renderCandidateForm(candidateData);
 
+            const remainingFlagged = getFlaggedKeys(candidateData);
             const summaryMsg = rawFilesToUpload.length > 0
                 ? `${rawFilesToUpload.length} document(s) saved successfully!`
                 : 'Bank Account Details updated successfully!';
             const replacedNote = totalReplaced > 0 ? ` (${totalReplaced} existing file(s) replaced)` : '';
+            const resolvedNote = (hadFlaggedBefore && remainingFlagged.length === 0)
+                ? '<br>All pending documents requested by HR have been uploaded!'
+                : (remainingFlagged.length > 0
+                    ? `<br>Remaining requested document(s): <b>${escHtml(remainingFlagged.map(getDocLabelByKey).join(', '))}</b>.`
+                    : '');
+
             showBox(
                 submitMsg,
                 'ok',
-                `<b>&#10003; ${summaryMsg}${replacedNote}</b><br>Current Documents Status: <b>${candidateData.documentsStatus}</b>.`
+                `<b>&#10003; ${summaryMsg}${replacedNote}</b><br>Current Documents Status: <b>${escHtml(candidateData.documentsStatus)}</b>.${resolvedNote}`
             );
             submitBtn.disabled = false;
             submitBtn.textContent = 'Upload & Replace Selected Documents';
             submitMsg.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (err) {
+            // Keep file inputs intact, while refreshing top status/pills for any steps that succeeded
+            document.getElementById('candStatus').textContent = candidateData.documentsStatus || 'Pending';
+            renderUploadedPills(candidateData);
+            renderFlaggedBanner(candidateData);
             showBox(submitMsg, 'err', (err && err.message) ? err.message : 'Upload interrupted on network. Please tap Submit again.');
             submitBtn.disabled = false;
             submitBtn.textContent = 'Upload & Replace Selected Documents';

@@ -205,6 +205,7 @@
         }
         .tag-req { background: #fee2e2; color: #991b1b; }
         .tag-done { background: #dcfce7; color: #065f46; border: 1px solid #86efac; }
+        .tag-opt { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
 
         .doc-desc {
             font-size: 12.5px;
@@ -329,7 +330,7 @@
 
             <form id="docsForm" novalidate>
                 <h2 class="section-heading">Upload Required Onboarding Documents</h2>
-                <p class="section-sub">All documents shown below are required based on your Form 1 details. Any file format and file size are supported.</p>
+                <p class="section-sub">Documents marked Required must be uploaded now. Optional documents can be uploaded now or later via Form 3. Any file format and file size are supported.</p>
 
                 <div id="docCardsContainer"></div>
 
@@ -377,12 +378,12 @@
         { key: 'aadhaarFront', label: 'Aadhaar Card (Front)', desc: 'Front side showing Photo, Name, DOB, and Aadhaar Number.' },
         { key: 'aadhaarBack', label: 'Aadhaar Card (Back)', desc: 'Back side showing full residential address.' },
         { key: 'panCard', label: 'PAN Card', desc: 'Clear copy of Permanent Account Number (PAN) card.' },
-        { key: 'addressProof', label: 'Current Address Proof', desc: 'Electricity / Light Bill, Rent Agreement, Gas Bill, or valid current address proof.' },
-        { key: 'qualificationMarksheet', label: 'Highest Qualification Marksheet / Certificate', desc: 'Passing certificate or final marksheet of your highest qualification.' },
+        { key: 'addressProof', label: 'Current Address Proof', desc: 'Electricity / Light Bill, Rent Agreement, Gas Bill, or valid current address proof.', optional: true },
+        { key: 'qualificationMarksheet', label: 'Highest Qualification Marksheet / Certificate', desc: 'Passing certificate or final marksheet of your highest qualification.', optional: true },
         { key: 'resumeCv', label: 'Updated Resume / CV', desc: 'Latest updated CV / Resume (any document or PDF format).' },
-        { key: 'experienceProof', label: 'Experience / Relieving Letter', desc: 'Required because you selected prior work experience in Form 1.', condKey: 'hasExperience' },
-        { key: 'bankStatement3Months', label: 'Last 3 Months Bank Statement', desc: 'Required because you selected prior work experience in Form 1.', condKey: 'hasExperience' },
-        { key: 'draProof', label: 'DRA Certificate / Admit Card', desc: 'Required because you selected DRA as Yes in Form 1.', condKey: 'needsDraDoc' },
+        { key: 'experienceProof', label: 'Experience / Relieving Letter', desc: 'Optional (can also be uploaded later via Form 3). Shown because you selected prior work experience in Form 1.', condKey: 'hasExperience', optional: true },
+        { key: 'bankStatement3Months', label: 'Last 3 Months Bank Statement', desc: 'Optional (can also be uploaded later via Form 3). Shown because you selected prior work experience in Form 1.', condKey: 'hasExperience', optional: true },
+        { key: 'draProof', label: 'DRA Certificate / Admit Card', desc: 'Optional (can also be uploaded later via Form 3). Shown because you selected DRA as Yes in Form 1.', condKey: 'needsDraDoc', optional: true },
         { key: 'pccProof', label: 'PCC Certificate / Receipt', desc: 'Required because you selected PCC as Yes in Form 1.', condKey: 'needsPccDoc' }
     ];
 
@@ -596,17 +597,22 @@
     function buildDocCardHtml(def, indexNum, cand) {
         const uploadedDocs = (cand && cand.uploadedDocs) || {};
         const existingDoc = uploadedDocs[def.key];
+        const isOpt = Boolean(def.optional);
         const statusBadge = existingDoc
             ? `<span class="tag tag-done">&#10003; Uploaded (${existingDoc.filename})</span>`
-            : `<span class="tag tag-req">Required</span>`;
+            : (isOpt
+                ? `<span class="tag tag-opt">Optional</span>`
+                : `<span class="tag tag-req">Required</span>`);
+        const reqStar = isOpt ? '' : ' <span style="color:#dc2626;">*</span>';
+        const reqAttr = isOpt ? '' : ' required';
         return `
             <div class="doc-card">
                 <div class="doc-card-header">
-                    <div class="doc-title">${indexNum}. ${def.label} <span style="color:#dc2626;">*</span></div>
+                    <div class="doc-title">${indexNum}. ${def.label}${reqStar}</div>
                     ${statusBadge}
                 </div>
                 <div class="doc-desc">${def.desc}</div>
-                <input type="file" id="file_${def.key}" name="${def.key}" required>
+                <input type="file" id="file_${def.key}" name="${def.key}"${reqAttr}>
             </div>
         `;
     }
@@ -722,6 +728,7 @@
             const hasFile = fileEl && fileEl.files && fileEl.files[0];
 
             if (!hasFile) {
+                if (def.optional) continue;
                 showBox(submitMsg, 'err', `Please upload <b>${i + 1}. ${def.label}</b> before submitting.`);
                 if (fileEl) fileEl.focus();
                 return;
