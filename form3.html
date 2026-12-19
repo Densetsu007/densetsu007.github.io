@@ -386,7 +386,15 @@
         }
     </style>
 <style id="hide-bank-card-form3">
-#bankDetailsCard { display: none !important; }
+#bankDetailsCard, [data-bank-card="true"] {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    overflow: hidden !important;
+}
 </style>
 </head>
 <body>
@@ -438,7 +446,7 @@
 
                 <div id="slotsContainer"></div>
 
-                <div class="doc-card" id="bankDetailsCard">
+                <div class="doc-card" id="bankDetailsCard" data-bank-card="true" hidden style="display:none !important;">
                     <div class="doc-card-header">
                         <div class="doc-title">Bank Account Details</div>
                         <span class="tag tag-opt">Optional / Update if Needed</span>
@@ -1270,6 +1278,40 @@
         const alive = await checkServerHealthReachable();
         renderStatusBanner(alive);
     });
+})();
+</script>
+<script id="hide-bank-card-js">
+(function () {
+    function hideBankCard() {
+        var el = document.getElementById('bankDetailsCard');
+        if (el) {
+            el.hidden = true;
+            el.setAttribute('data-bank-card', 'true');
+            el.style.setProperty('display', 'none', 'important');
+        }
+        var inp = document.getElementById('bankNameInput');
+        if (inp && inp.closest) {
+            var card = inp.closest('.doc-card');
+            if (card) {
+                card.hidden = true;
+                card.setAttribute('data-bank-card', 'true');
+                card.style.setProperty('display', 'none', 'important');
+            }
+        }
+        document.querySelectorAll('.doc-card').forEach(function (c) {
+            var t = c.querySelector('.doc-title');
+            if (t && /bank\s*account\s*details/i.test((t.textContent || '').trim())) {
+                c.hidden = true;
+                c.setAttribute('data-bank-card', 'true');
+                c.style.setProperty('display', 'none', 'important');
+            }
+        });
+    }
+    hideBankCard();
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', hideBankCard);
+    }
+    setTimeout(hideBankCard, 250);
 })();
 </script>
 </body>
